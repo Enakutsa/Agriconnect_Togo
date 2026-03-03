@@ -7,13 +7,17 @@ use Illuminate\Foundation\Configuration\Middleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
-        api: __DIR__.'/../routes/api.php',   // 👈 ajoute cette ligne pour charger tes routes API
+        api: __DIR__.'/../routes/api.php',   // ✅ routes API
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // ✅ Déclare ton alias OTP ici
+        $middleware->alias([
+            'otp' => \App\Http\Middleware\CheckOtp::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
-    })->create();
+    })
+    ->create();

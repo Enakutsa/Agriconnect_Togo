@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\SoftDeletes; // ✅ Ajouter
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class Utilisateur extends Authenticatable
+class Utilisateur extends Authenticatable implements FilamentUser, HasName
 {
-    use HasApiTokens, Notifiable;
+    use HasApiTokens, Notifiable, SoftDeletes; // ✅ Ajouter SoftDeletes
 
     protected $table = 'utilisateurs';
 
@@ -30,24 +34,25 @@ class Utilisateur extends Authenticatable
         return $this->mot_de_passe;
     }
 
-    public function canAccessFilament(): bool
+    public function setMotDePasseAttribute($value)
+    {
+        $this->attributes['mot_de_passe'] = bcrypt($value);
+    }
+
+    public function canAccessPanel(Panel $panel): bool
     {
         return $this->role === 'administrateur' && $this->statut === 'actif';
     }
 
-    // ✅ Ajout pour Filament : retourne un nom lisible
     public function getFilamentName(): string
     {
-        // Si nom et prénom existent, on les affiche
-        if ($this->nom && $this->prenom) {
+        if (!empty($this->prenom) && !empty($this->nom)) {
             return $this->prenom . ' ' . $this->nom;
         }
 
-        // Sinon, fallback sur l'email
-        return $this->email;
+        return $this->nom ?? $this->email ?? 'Utilisateur';
     }
 
-    // Relations
     public function produits()
     {
         return $this->hasMany(Produit::class, 'producteur_id');
@@ -81,5 +86,12 @@ class Utilisateur extends Authenticatable
     public function messagesRecus()
     {
         return $this->hasMany(Message::class, 'destinataire_id');
+
     }
+
+    public function otps()
+{
+    return $this->hasMany(Otp::class, 'utilisateur_id');
+}
+
 }

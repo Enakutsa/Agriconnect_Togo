@@ -28,11 +28,7 @@ class AuthController extends Controller
         $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
 
         // Définir le statut selon le rôle
-        if ($validated['role'] === 'producteur') {
-            $validated['statut'] = 'en_attente';
-        } else {
-            $validated['statut'] = 'actif';
-        }
+        $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
 
         // Création utilisateur
         $utilisateur = Utilisateur::create($validated);
@@ -44,48 +40,49 @@ class AuthController extends Controller
     }
 
     /**
-     * 2. Connexion
+     * 2. Connexion avec OTP
      */
     public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'mot_de_passe' => 'required|string',
-        ]);
+{
+    $credentials = $request->validate([
+        'email' => 'required|email',
+        'mot_de_passe' => 'required|string',
+    ]);
 
-        $user = Utilisateur::where('email', $credentials['email'])->first();
+    $user = Utilisateur::where('email', $credentials['email'])->first();
 
-        if (!$user || !Hash::check($credentials['mot_de_passe'], $user->mot_de_passe)) {
-            AuthLog::create([
-                'utilisateur_id' => $user->id ?? null,
-                'action' => 'login',
-                'status' => 'failed',
-                'ip_address' => $request->ip(),
-            ]);
-            return response()->json(['message' => 'Identifiants invalides'], 401);
-        }
-
-        // Génération OTP
-        $otp = rand(100000, 999999);
-
-        Otp::updateOrCreate(
-            ['utilisateur_id' => $user->id],
-            ['code' => $otp, 'tentatives' => 0]
-        );
-
-        $user->notify(new OtpNotification($otp));
-
+    if (!$user || !Hash::check($credentials['mot_de_passe'], $user->mot_de_passe)) {
         AuthLog::create([
-            'utilisateur_id' => $user->id,
+            'utilisateur_id' => $user->id ?? null,
             'action' => 'login',
-            'status' => 'success',
+            'status' => 'failed',
             'ip_address' => $request->ip(),
         ]);
-
-        return response()->json([
-            'message' => 'Connexion réussie, OTP envoyé par email'
-        ]);
+        return back()->withErrors(['email' => 'Identifiants invalides']);
     }
+
+    // Génération OTP
+    $otp = rand(100000, 999999);
+
+    Otp::updateOrCreate(
+        ['utilisateur_id' => $user->id],
+        ['code' => $otp, 'tentatives' => 0]
+    );
+
+    // Envoi par notification (email)
+    $user->notify(new OtpNotification($otp));
+
+    AuthLog::create([
+        'utilisateur_id' => $user->id,
+        'action' => 'login',
+        'status' => 'success',
+        'ip_address' => $request->ip(),
+    ]);
+
+    // ✅ Redirection vers la page OTP Filament
+    return redirect()->route('filament.pages.admin-otp-page');
+}
+
 
     /**
      * 3. Vérification OTP
@@ -164,18 +161,18 @@ class AuthController extends Controller
         ]);
 
         // Redirection selon rôle et statut
-        $redirect = null;
-        if ($user->role === 'producteur') {
-            if ($user->statut !== 'actif') {
-                return response()->json(['message' => 'Votre compte producteur doit être activé par un administrateur'], 403);
-            }
-            $redirect = '/dashboard/producteur';
-        } elseif ($user->role === 'consommateur') {
-            $redirect = '/dashboard/consommateur';
-        } elseif ($user->role === 'grossiste') {
-            $redirect = '/dashboard/grossiste';
-        } elseif ($user->role === 'admin') {
-            $redirect = '/dashboard/admin';
+        $redirect = match ($user->role) {
+            'producteur' => $user->statut === 'actif'
+                ? '/dashboard/producteur'
+                : null,
+            'consommateur' => '/dashboard/consommateur',
+            'grossiste' => '/dashboard/grossiste',
+            'admin' => '/dashboard/admin',
+            default => null,
+        };
+
+        if ($user->role === 'producteur' && $user->statut !== 'actif') {
+            return response()->json(['message' => 'Votre compte producteur doit être activé par un administrateur'], 403);
         }
 
         return response()->json([
