@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ✅ Déclare ton alias OTP ici
         $middleware->alias([
             'otp' => \App\Http\Middleware\CheckOtp::class,
+            'role' => \App\Http\Middleware\CheckRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

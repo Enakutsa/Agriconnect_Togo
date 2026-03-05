@@ -29,29 +29,15 @@ class UtilisateurController extends Controller
      */
     public function assignRole(Request $request, $id)
     {
-        $user = Utilisateur::findOrFail($id);
-        $role = $request->input('role'); // ex: admin, producteur, consommateur
-
-        $user->assignRole($role);
-
-        return response()->json([
-            'message' => "Rôle '$role' attribué à l’utilisateur",
-            'utilisateur' => $user
+        $request->validate([
+            'role' => 'required|in:consommateur,grossiste,producteur,administrateur'
         ]);
-    }
 
-    /**
-     * Retirer un rôle à un utilisateur
-     */
-    public function removeRole(Request $request, $id)
-    {
         $user = Utilisateur::findOrFail($id);
-        $role = $request->input('role');
-
-        $user->removeRole($role);
+        $user->update(['role' => $request->role]); // ✅ Colonne directe
 
         return response()->json([
-            'message' => "Rôle '$role' retiré à l’utilisateur",
+            'message'     => "Rôle '{$request->role}' attribué à l'utilisateur",
             'utilisateur' => $user
         ]);
     }
@@ -63,27 +49,72 @@ class UtilisateurController extends Controller
     {
         $user = Utilisateur::findOrFail($id);
 
-        if ($user->hasRole('producteur')) {
-            $user->update(['statut' => 'actif']);
+        if ($user->role !== 'producteur') {
             return response()->json([
-                'message' => 'Compte producteur activé avec succès',
-                'utilisateur' => $user
-            ]);
+                'message' => 'Cet utilisateur n\'est pas un producteur'
+            ], 400);
         }
 
-        return response()->json(['message' => 'Cet utilisateur n’est pas un producteur'], 400);
+        if ($user->statut === 'actif') {
+            return response()->json([
+                'message' => 'Ce producteur est déjà actif'
+            ], 400);
+        }
+
+        $user->update(['statut' => 'actif']);
+
+        return response()->json([
+            'message'     => 'Compte producteur activé avec succès',
+            'utilisateur' => $user
+        ]);
     }
 
     /**
-     * Vérifier si un utilisateur a un rôle
+     * Désactiver un utilisateur
      */
-    public function hasRole($id, $role)
+    public function desactiver($id)
     {
         $user = Utilisateur::findOrFail($id);
+        $user->update(['statut' => 'inactif']);
 
         return response()->json([
-            'utilisateur' => $user,
-            'hasRole' => $user->hasRole($role)
+            'message'     => 'Utilisateur désactivé',
+            'utilisateur' => $user
         ]);
+    }
+
+    /**
+     * Supprimer un utilisateur (soft delete)
+     */
+    public function destroy($id)
+    {
+        $user = Utilisateur::findOrFail($id);
+        $user->delete();
+
+        return response()->json([
+            'message' => 'Utilisateur supprimé avec succès'
+        ]);
+    }
+
+    /**
+     * Restaurer un utilisateur supprimé
+     */
+    public function restore($id)
+    {
+        $user = Utilisateur::withTrashed()->findOrFail($id);
+        $user->restore();
+
+        return response()->json([
+            'message'     => 'Utilisateur restauré avec succès',
+            'utilisateur' => $user
+        ]);
+    }
+
+    /**
+     * Liste des utilisateurs supprimés
+     */
+    public function trashed()
+    {
+        return response()->json(Utilisateur::onlyTrashed()->get());
     }
 }

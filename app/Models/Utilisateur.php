@@ -20,6 +20,7 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
         'nom',
         'prenom',
         'email',
+        'telephone', // ✅ Ajouté
         'mot_de_passe',
         'role',
         'statut',
@@ -32,11 +33,6 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
     public function getAuthPassword()
     {
         return $this->mot_de_passe;
-    }
-
-    public function setMotDePasseAttribute($value)
-    {
-        $this->attributes['mot_de_passe'] = bcrypt($value);
     }
 
     public function canAccessPanel(Panel $panel): bool

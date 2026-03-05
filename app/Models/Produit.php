@@ -16,9 +16,16 @@ class Produit extends Model
         'prix',
         'quantite',
         'marche',
+        'image',          // ✅ Ajouté
         'date_publication',
         'producteur_id',
     ];
+    
+    // ✅ Retourne l'URL complète de l'image
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('storage/' . $this->image) : null;
+    }
 
     // Relations
     public function producteur()

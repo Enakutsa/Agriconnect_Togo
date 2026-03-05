@@ -15,6 +15,7 @@ class Commande extends Model
         'date_commande',
         'statut',
         'montant',
+        'quantite', // ✅ Ajouté
         'acheteur_id',
         'produit_id',
     ];
