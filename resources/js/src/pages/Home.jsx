@@ -4,6 +4,61 @@ import { Search, TrendingUp, Users, Shield, ArrowRight, CheckCircle, Menu, X } f
 import produitService from '../services/produit.service';
 import '../assets/styles/pages/home.css';
 
+const getDefaultImage = (nom) => {
+    if (!nom) return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+    const n = nom.toLowerCase();
+    if (n.includes('maïs') || n.includes('mais'))
+        return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400';
+    if (n.includes('tomate'))
+        return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400';
+    if (n.includes('igname'))
+        return 'https://images.unsplash.com/photo-1590165482129-1b8b27698780?w=400';
+    if (n.includes('manioc'))
+        return 'https://images.unsplash.com/photo-1637360689267-1d9579ca3a3c?w=400';
+    if (n.includes('banane'))
+        return 'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=400';
+    if (n.includes('mangue'))
+        return 'https://images.unsplash.com/photo-1601493700631-2851bdcae81b?w=400';
+    if (n.includes('ananas'))
+        return 'https://images.unsplash.com/photo-1550828520-4cb496926fc9?w=400';
+    if (n.includes('avocat'))
+        return 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400';
+    if (n.includes('piment'))
+        return 'https://images.unsplash.com/photo-1583119022894-919a68a3d0e3?w=400';
+    if (n.includes('oignon'))
+        return 'https://images.unsplash.com/photo-1508747703725-719777637510?w=400';
+    if (n.includes('haricot') || n.includes('niébé'))
+        return 'https://images.unsplash.com/photo-1571680322279-a226e6a4cc2a?w=400';
+    if (n.includes('sorgho') || n.includes('mil'))
+        return 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400';
+    if (n.includes('riz'))
+        return 'https://images.unsplash.com/photo-1536304993881-ff86e0c9b02b?w=400';
+    if (n.includes('arachide') || n.includes('cacahuète'))
+        return 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?w=400';
+    if (n.includes('patate'))
+        return 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400';
+    if (n.includes('chou'))
+        return 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?w=400';
+    if (n.includes('aubergine'))
+        return 'https://images.unsplash.com/photo-1615484477778-ca3b77940c25?w=400';
+    if (n.includes('gombo'))
+        return 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400';
+    if (n.includes('pastèque'))
+        return 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=400';
+    if (n.includes('orange') || n.includes('citron'))
+        return 'https://images.unsplash.com/photo-1547514701-42782101795e?w=400';
+    if (n.includes('concombre'))
+        return 'https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?w=400';
+    if (n.includes('poivron'))
+        return 'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=400';
+    return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+};
+
+const getImageSrc = (p) => {
+    if (p?.image) return `http://localhost:8000/storage/${p.image}`;
+    return getDefaultImage(p?.nom);
+};
+
 export default function Home() {
     const navigate = useNavigate();
     const [produits, setProduits] = useState([]);
@@ -107,10 +162,10 @@ export default function Home() {
                 <div className="container">
                     <div className="stats-grid">
                         {[
-                            { label:'Producteurs inscrits', value:'0+', emoji:'👨‍🌾' },
-                            { label:'Produits disponibles', value:'0+', emoji:'🌽' },
-                            { label:'Marchés couverts', value:'8+', emoji:'🏪' },
-                            { label:'Transactions réussies', value:'0+', emoji:'✅' },
+                            { label: 'Producteurs inscrits',   value: '0+', emoji: '👨‍🌾' },
+                            { label: 'Produits disponibles',   value: '0+', emoji: '🌽' },
+                            { label: 'Marchés couverts',       value: '8+', emoji: '🏪' },
+                            { label: 'Transactions réussies',  value: '0+', emoji: '✅' },
                         ].map((s, i) => (
                             <div key={i} className="stat-item">
                                 <span className="stat-emoji">{s.emoji}</span>
@@ -131,12 +186,27 @@ export default function Home() {
                     </div>
                     <div className="features-grid">
                         {[
-                            { icon:<TrendingUp size={28} color="#16a34a" />, bg:'#f0fdf4', title:'Prix transparents en temps réel', desc:'Consultez les prix actualisés de tous les marchés et comparez les offres instantanément.' },
-                            { icon:<Users size={28} color="#2563eb" />, bg:'#eff6ff', title:'Contact direct producteurs-acheteurs', desc:'Éliminez les intermédiaires et négociez directement avec les producteurs togolais.' },
-                            { icon:<Shield size={28} color="#9333ea" />, bg:'#faf5ff', title:'Plateforme sécurisée et fiable', desc:'Transactions sécurisées, données vérifiées et système de notation.' },
+                            {
+                                icon: <TrendingUp size={28} color="#16a34a" />,
+                                bg: '#f0fdf4',
+                                title: 'Prix transparents en temps réel',
+                                desc: 'Consultez les prix actualisés de tous les marchés et comparez les offres instantanément.'
+                            },
+                            {
+                                icon: <Users size={28} color="#2563eb" />,
+                                bg: '#eff6ff',
+                                title: 'Contact direct producteurs-acheteurs',
+                                desc: 'Éliminez les intermédiaires et négociez directement avec les producteurs togolais.'
+                            },
+                            {
+                                icon: <Shield size={28} color="#9333ea" />,
+                                bg: '#faf5ff',
+                                title: 'Plateforme sécurisée et fiable',
+                                desc: 'Transactions sécurisées, données vérifiées et système de notation.'
+                            },
                         ].map((f, i) => (
                             <div key={i} className="feature-card">
-                                <div className="feature-icon" style={{background:f.bg}}>{f.icon}</div>
+                                <div className="feature-icon" style={{background: f.bg}}>{f.icon}</div>
                                 <h3>{f.title}</h3>
                                 <p>{f.desc}</p>
                             </div>
@@ -160,18 +230,18 @@ export default function Home() {
 
                     {loadingProduits ? (
                         <div className="products-grid">
-                            {[1,2,3].map(i => <div key={i} className="skeleton" />)}
+                            {[1, 2, 3].map(i => <div key={i} className="skeleton" />)}
                         </div>
                     ) : produits.length > 0 ? (
                         <div className="products-grid">
                             {produits.map((p) => (
                                 <div key={p.id} className="product-card">
                                     <img
-                                        src={`http://localhost:8000/storage/${p.image}` || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400'}
+                                        src={getImageSrc(p)}
                                         alt={p.nom}
                                         onError={(e) => {
                                             e.target.onerror = null;
-                                            e.target.src = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+                                            e.target.src = getDefaultImage(p.nom);
                                         }}
                                     />
                                     <div className="product-body">
@@ -180,7 +250,7 @@ export default function Home() {
                                             <span className="product-price">{p.prix} FCFA</span>
                                         </div>
                                         <p className="product-info">📍 {p.marche}</p>
-                                        <p className="product-info">👨‍🌾 {p.producteur?.nom} {p.producteur?.prenom}</p>
+                                        <p className="product-info">👨‍🌾 {p.producteur?.prenom} {p.producteur?.nom}</p>
                                         <div className="product-footer">
                                             <span className="product-qty">{p.quantite} kg disponible</span>
                                             <Link to="/login" className="btn-voir-details">Voir détails</Link>
@@ -190,8 +260,8 @@ export default function Home() {
                             ))}
                         </div>
                     ) : (
-                        <div style={{textAlign:'center', padding:'64px', background:'#f9fafb', borderRadius:'16px'}}>
-                            <p style={{color:'#9ca3af', fontSize:'16px'}}>Aucun produit disponible pour le moment</p>
+                        <div className="produits-empty">
+                            <p>Aucun produit disponible pour le moment</p>
                         </div>
                     )}
                 </div>
@@ -207,19 +277,19 @@ export default function Home() {
                     <div className="roles-grid">
                         {[
                             {
-                                role:'Producteurs', emoji:'👨‍🌾', btnClass:'green',
-                                benefits:['Publiez vos produits gratuitement','Fixez vos prix librement','Touchez plus de clients','Suivez vos ventes en temps réel'],
-                                cta:'Je suis producteur'
+                                role: 'Producteurs', emoji: '👨‍🌾', btnClass: 'green',
+                                benefits: ['Publiez vos produits gratuitement', 'Fixez vos prix librement', 'Touchez plus de clients', 'Suivez vos ventes en temps réel'],
+                                cta: 'Je suis producteur'
                             },
                             {
-                                role:'Consommateurs', emoji:'🛒', btnClass:'blue',
-                                benefits:['Comparez les prix facilement','Achetez au meilleur prix','Contactez directement les producteurs','Économisez temps et argent'],
-                                cta:'Je suis consommateur'
+                                role: 'Consommateurs', emoji: '🛒', btnClass: 'blue',
+                                benefits: ['Comparez les prix facilement', 'Achetez au meilleur prix', 'Contactez directement les producteurs', 'Économisez temps et argent'],
+                                cta: 'Je suis consommateur'
                             },
                             {
-                                role:'Grossistes', emoji:'🏭', btnClass:'purple',
-                                benefits:['Planifiez vos achats en gros','Accédez à de nombreux producteurs','Négociez directement','Optimisez votre approvisionnement'],
-                                cta:'Je suis grossiste'
+                                role: 'Grossistes', emoji: '🏭', btnClass: 'purple',
+                                benefits: ['Planifiez vos achats en gros', 'Accédez à de nombreux producteurs', 'Négociez directement', 'Optimisez votre approvisionnement'],
+                                cta: 'Je suis grossiste'
                             },
                         ].map((t, i) => (
                             <div key={i} className="role-card">
@@ -228,7 +298,7 @@ export default function Home() {
                                 <ul className="role-benefits">
                                     {t.benefits.map((b, j) => (
                                         <li key={j}>
-                                            <CheckCircle size={18} color="#16a34a" style={{flexShrink:0, marginTop:'2px'}} />
+                                            <CheckCircle size={18} color="#16a34a" style={{flexShrink: 0, marginTop: '2px'}} />
                                             <span>{b}</span>
                                         </li>
                                     ))}

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import PrivateRoute from '../components/PrivateRoute';
+import { useAuth } from '../hooks/useAuth';
 
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
@@ -18,27 +19,28 @@ import GrossisteOrderHistory from '../pages/grossiste/OrderHistory';
 
 import Profile from '../pages/Profile';
 import NotFound from '../pages/NotFound';
-
 import Home from '../pages/Home';
 
 export default function AppRoutes() {
-    const isAuthenticated = false; // Remplacez par votre logique d'authentification
+    const { user } = useAuth();
 
     return (
         <Routes>
-            {/* Route par défaut vers la page d'accueil */}
+            {/* Accueil */}
             <Route path="/" element={<Home />} />
-
-            {/* Routes publiques */}
             <Route path="/home" element={<Home />} />
-            <Route path="/produits" element={<ProductList />} />
+
+            {/* Auth */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/otp" element={<Otp />} />
 
-            {/* Redirection vers login si l'utilisateur clique sur un produit sans être connecté */}
+            {/* Produits — public mais détail nécessite connexion */}
+            <Route path="/produits" element={<ProductList />} />
             <Route path="/produits/:id" element={
-                isAuthenticated ? <ProductDetails /> : <Navigate to="/login" />
+                user
+                    ? <ProductDetails />
+                    : <Navigate to="/login" replace />
             } />
 
             {/* Producteur */}
@@ -60,7 +62,7 @@ export default function AppRoutes() {
                 </PrivateRoute>
             } />
             <Route path="/mes-commandes" element={
-                <PrivateRoute roles={['consommateur']}>
+                <PrivateRoute roles={['consommateur', 'grossiste']}>
                     <OrderHistory />
                 </PrivateRoute>
             } />
@@ -84,7 +86,7 @@ export default function AppRoutes() {
                 </PrivateRoute>
             } />
 
-            {/* Page 404 */}
+            {/* 404 */}
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

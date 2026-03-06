@@ -20,10 +20,13 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
         'nom',
         'prenom',
         'email',
-        'telephone', // ✅ Ajouté
+        'telephone',
         'mot_de_passe',
         'role',
         'statut',
+        'localisation',
+        'exploitation',
+        'type_culture',
     ];
 
     protected $hidden = [

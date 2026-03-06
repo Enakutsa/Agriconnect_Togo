@@ -15,26 +15,29 @@ class AuthController extends Controller
      * 1. Inscription
      */
     public function register(Request $request)
-    {
-        $validated = $request->validate([
-            'nom'          => 'required|string|max:255',
-            'prenom'       => 'required|string|max:255',
-            'email'        => 'required|email|unique:utilisateurs,email',
-            'telephone'    => 'nullable|string|max:20', // ✅ Ajouté
-            'mot_de_passe' => 'required|string|min:6',
-            'role'         => 'required|in:consommateur,grossiste,producteur',
-        ]);
+{
+    $validated = $request->validate([
+        'nom'           => 'required|string|max:255',
+        'prenom'        => 'required|string|max:255',
+        'email'         => 'required|email|unique:utilisateurs,email',
+        'telephone'     => 'nullable|string|max:20',
+        'mot_de_passe'  => 'required|string|min:6',
+        'role'          => 'required|in:consommateur,grossiste,producteur',
+        'localisation'  => 'nullable|string|max:255',
+        'exploitation'  => 'nullable|string|max:255',
+        'type_culture'  => 'nullable|string',
+    ]);
 
-        $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
-        $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
+    $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
+    $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
 
-        $utilisateur = Utilisateur::create($validated);
+    $utilisateur = Utilisateur::create($validated);
 
-        return response()->json([
-            'message'     => 'Utilisateur créé avec succès',
-            'utilisateur' => $utilisateur
-        ], 201);
-    }
+    return response()->json([
+        'message'     => 'Utilisateur créé avec succès',
+        'utilisateur' => $utilisateur
+    ], 201);
+}
 
     /**
      * 2. Connexion avec OTP

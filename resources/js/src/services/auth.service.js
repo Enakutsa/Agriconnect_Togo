@@ -12,6 +12,10 @@ const authService = {
 
     // Déconnexion
     logout: () => api.post('/logout'),
+
+    updateProfil:   (data) => api.put('/profil', data),
+    
+    updatePassword: (data) => api.put('/profil/mot-de-passe', data),
 };
 
 export default authService;
