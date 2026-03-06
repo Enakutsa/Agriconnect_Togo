@@ -13,15 +13,20 @@ class Produit extends Model
 
     protected $fillable = [
         'nom',
+        'categorie',
+        'description',
         'prix',
         'quantite',
         'marche',
-        'image',          // ✅ Ajouté
+        'image',
+        'statut',
         'date_publication',
         'producteur_id',
     ];
-    
-    // ✅ Retourne l'URL complète de l'image
+
+    protected $appends = ['image_url'];
+
+    // ✅ URL complète de l'image
     public function getImageUrlAttribute(): ?string
     {
         return $this->image ? asset('storage/' . $this->image) : null;

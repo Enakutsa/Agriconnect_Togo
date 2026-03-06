@@ -28,9 +28,17 @@ const getDefaultImage = (nom) => {
     return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
 };
 
+// ✅ image_url depuis backend en priorité, sinon storage, sinon default
 const getImageSrc = (commande) => {
-    if (commande.produit?.image) return `http://localhost:8000/storage/${commande.produit.image}`;
+    if (commande.produit?.image_url) return commande.produit.image_url;
+    if (commande.produit?.image)     return `http://localhost:8000/storage/${commande.produit.image}`;
     return getDefaultImage(commande.produit?.nom);
+};
+
+// ✅ le champ s'appelle "montant" dans la BDD (pas montant_total)
+const getMontant = (c) => {
+    const m = Number(c.montant ?? 0);
+    return isNaN(m) ? 0 : m;
 };
 
 const STATUTS = {
@@ -79,16 +87,17 @@ export default function OrderHistory() {
     };
 
     const filtered = {
-        all:       commandes,
+        all:        commandes,
         en_attente: commandes.filter(c => c.statut === 'en_attente'),
         validee:    commandes.filter(c => c.statut === 'validee'),
         livree:     commandes.filter(c => c.statut === 'livree'),
         annulee:    commandes.filter(c => c.statut === 'annulee'),
     };
 
+    // ✅ utilise getMontant() avec le bon champ "montant"
     const montantTotal = commandes
         .filter(c => c.statut !== 'annulee')
-        .reduce((sum, c) => sum + Number(c.montant_total || 0), 0);
+        .reduce((sum, c) => sum + getMontant(c), 0);
 
     const displayed = filtered[activeTab] || commandes;
 
@@ -174,7 +183,9 @@ export default function OrderHistory() {
                     <div className="oh-stat-card">
                         <div>
                             <p className="oh-stat-label">Montant total dépensé</p>
-                            <p className="oh-stat-value">{loading ? '...' : `${montantTotal.toLocaleString()} FCFA`}</p>
+                            <p className="oh-stat-value">
+                                {loading ? '...' : `${montantTotal.toLocaleString()} FCFA`}
+                            </p>
                         </div>
                         <div className="oh-stat-icon" style={{background:'#f0fdf4', color:'#16a34a'}}>
                             <DollarSign size={24} />
@@ -224,9 +235,10 @@ export default function OrderHistory() {
                                     const s = STATUTS[c.statut] || STATUTS.en_attente;
                                     return (
                                         <div key={c.id} className="oh-commande-card">
+                                            {/* ✅ image_url prioritaire */}
                                             <img
                                                 src={getImageSrc(c)}
-                                                alt={c.produit?.nom}
+                                                alt={c.produit?.nom || 'Produit'}
                                                 onError={(e) => {
                                                     e.target.onerror = null;
                                                     e.target.src = getDefaultImage(c.produit?.nom);
@@ -256,15 +268,18 @@ export default function OrderHistory() {
                                                         <span>📍 {c.produit.marche}</span>
                                                     )}
                                                     {c.produit?.producteur && (
-                                                        <span>👨‍🌾 {c.produit.producteur.prenom} {c.produit.producteur.nom}</span>
+                                                        <span>
+                                                            👨‍🌾 {c.produit.producteur.prenom} {c.produit.producteur.nom}
+                                                        </span>
                                                     )}
                                                 </div>
 
                                                 <div className="oh-commande-footer">
                                                     <div>
                                                         <p className="oh-commande-prix-label">Montant total</p>
+                                                        {/* ✅ getMontant() utilise c.montant */}
                                                         <p className="oh-commande-prix">
-                                                            {Number(c.montant_total).toLocaleString()} FCFA
+                                                            {getMontant(c).toLocaleString()} FCFA
                                                         </p>
                                                     </div>
                                                     <div className="oh-commande-actions">

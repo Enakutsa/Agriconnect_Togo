@@ -1,80 +1,59 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, ShoppingBag, Clock, CheckCircle, LogOut, Menu, X } from 'lucide-react';
+import { Search, ShoppingBag, Clock, CheckCircle, LogOut, Menu, X, Package } from 'lucide-react';
 import produitService from '../../services/produit.service';
 import commandeService from '../../services/commande.service';
 import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/consommateur.css';
 
-// Images par défaut selon le nom du produit
-const getDefaultImage = (nom) => {
-    if (!nom) return null;
-    const n = nom.toLowerCase();
-    if (n.includes('maïs') || n.includes('mais'))
-        return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400';
-    if (n.includes('tomate'))
-        return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400';
-    if (n.includes('igname'))
-        return 'https://images.unsplash.com/photo-1590165482129-1b8b27698780?w=400';
-    if (n.includes('manioc'))
-        return 'https://images.unsplash.com/photo-1637360689267-1d9579ca3a3c?w=400';
-    if (n.includes('banane'))
-        return 'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=400';
-    if (n.includes('mangue'))
-        return 'https://images.unsplash.com/photo-1601493700631-2851bdcae81b?w=400';
-    if (n.includes('ananas'))
-        return 'https://images.unsplash.com/photo-1550828520-4cb496926fc9?w=400';
-    if (n.includes('avocat'))
-        return 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400';
-    if (n.includes('piment'))
-        return 'https://images.unsplash.com/photo-1583119022894-919a68a3d0e3?w=400';
-    if (n.includes('oignon'))
-        return 'https://images.unsplash.com/photo-1508747703725-719777637510?w=400';
-    if (n.includes('gombo'))
-        return 'https://images.unsplash.com/photo-1601493700631-2851bdcae81b?w=400';
-    if (n.includes('haricot') || n.includes('niébé'))
-        return 'https://images.unsplash.com/photo-1571680322279-a226e6a4cc2a?w=400';
-    if (n.includes('sorgho') || n.includes('mil'))
-        return 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400';
-    if (n.includes('riz'))
-        return 'https://images.unsplash.com/photo-1536304993881-ff86e0c9b02b?w=400';
-    if (n.includes('arachide') || n.includes('cacahuète'))
-        return 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?w=400';
-    if (n.includes('patate'))
-        return 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400';
-    if (n.includes('chou'))
-        return 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?w=400';
-    if (n.includes('aubergine'))
-        return 'https://images.unsplash.com/photo-1615484477778-ca3b77940c25?w=400';
-    if (n.includes('poivron'))
-        return 'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=400';
-    if (n.includes('concombre'))
-        return 'https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?w=400';
-    // Par défaut : légumes génériques
-    return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+// ✅ Image uploadée uniquement — pas de fallback Unsplash
+const getImageSrc = (p) => {
+    if (p?.image_url) return p.image_url;
+    if (p?.image)     return `http://localhost:8000/storage/${p.image}`;
+    return null;
+};
+
+// Composant image avec placeholder si pas d'image
+const ImageProduit = ({ src, alt }) => {
+    const [erreur, setErreur] = useState(false);
+    if (!src || erreur) {
+        return (
+            <div className="conso-product-img-placeholder">
+                <Package size={32} color="#9ca3af" />
+            </div>
+        );
+    }
+    return (
+        <img
+            src={src}
+            alt={alt}
+            onError={() => setErreur(true)}
+        />
+    );
 };
 
 export default function ConsommateurDashboard() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [produits, setProduits] = useState([]);
-    const [commandes, setCommandes] = useState([]);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [loadingProduits, setLoadingProduits] = useState(true);
-    const [loadingCommandes, setLoadingCommandes] = useState(true);
-    const [searching, setSearching] = useState(false);
-    const [menuOpen, setMenuOpen] = useState(false);
+    const [produits,          setProduits]          = useState([]);
+    const [commandes,         setCommandes]         = useState([]);
+    const [searchQuery,       setSearchQuery]       = useState('');
+    const [loadingProduits,   setLoadingProduits]   = useState(true);
+    const [loadingCommandes,  setLoadingCommandes]  = useState(true);
+    const [searching,         setSearching]         = useState(false);
+    const [menuOpen,          setMenuOpen]          = useState(false);
 
     useEffect(() => {
+        // ✅ Garde contre réponse non-tableau
         produitService.index()
-            .then(res => setProduits(res.data))
+            .then(res => setProduits(Array.isArray(res.data) ? res.data : []))
             .catch(() => setProduits([]))
             .finally(() => setLoadingProduits(false));
 
         commandeService.mesCommandes()
-            .then(res => setCommandes(res.data))
+            .then(res => setCommandes(Array.isArray(res.data) ? res.data : []))
             .catch(() => setCommandes([]))
             .finally(() => setLoadingCommandes(false));
     }, []);
@@ -84,7 +63,7 @@ export default function ConsommateurDashboard() {
         if (!searchQuery.trim()) {
             setLoadingProduits(true);
             produitService.index()
-                .then(res => setProduits(res.data))
+                .then(res => setProduits(Array.isArray(res.data) ? res.data : []))
                 .catch(() => setProduits([]))
                 .finally(() => setLoadingProduits(false));
             return;
@@ -93,7 +72,9 @@ export default function ConsommateurDashboard() {
         setLoadingProduits(true);
         try {
             const res = await produitService.rechercher(searchQuery);
-            setProduits(res.data);
+            // ✅ rechercher retourne { produits: [...] } ou tableau direct
+            const data = res.data?.produits ?? res.data;
+            setProduits(Array.isArray(data) ? data : []);
         } catch {
             setProduits([]);
         } finally {
@@ -110,17 +91,18 @@ export default function ConsommateurDashboard() {
 
     const getStatut = (statut) => {
         const map = {
-            'en_attente': { text: 'En attente', color: '#d97706', bg: '#fffbeb' },
-            'validee':    { text: 'Validée',    color: '#16a34a', bg: '#f0fdf4' },
-            'livree':     { text: 'Livrée',     color: '#2563eb', bg: '#eff6ff' },
-            'annulee':    { text: 'Annulée',    color: '#dc2626', bg: '#fef2f2' },
+            en_attente: { text: 'En attente', color: '#d97706', bg: '#fffbeb' },
+            validee:    { text: 'Validée',    color: '#16a34a', bg: '#f0fdf4' },
+            livree:     { text: 'Livrée',     color: '#2563eb', bg: '#eff6ff' },
+            annulee:    { text: 'Annulée',    color: '#dc2626', bg: '#fef2f2' },
         };
         return map[statut] || { text: statut, color: '#6b7280', bg: '#f3f4f6' };
     };
 
-    const getImageSrc = (p) => {
-        if (p.image) return `http://localhost:8000/storage/${p.image}`;
-        return getDefaultImage(p.nom);
+    // ✅ montant (pas montant_total)
+    const getMontant = (c) => {
+        const m = Number(c.montant ?? 0);
+        return isNaN(m) ? 0 : m;
     };
 
     return (
@@ -138,10 +120,10 @@ export default function ConsommateurDashboard() {
                     </Link>
 
                     <nav className="conso-nav">
-                        <Link to="/consommateur" className="conso-nav-link active">Accueil</Link>
-                        <Link to="/produits" className="conso-nav-link">Produits</Link>
+                        <Link to="/consommateur"  className="conso-nav-link active">Accueil</Link>
+                        <Link to="/produits"      className="conso-nav-link">Produits</Link>
                         <Link to="/mes-commandes" className="conso-nav-link">Mes commandes</Link>
-                        <Link to="/profil" className="conso-nav-link">Profil</Link>
+                        <Link to="/profil"        className="conso-nav-link">Profil</Link>
                     </nav>
 
                     <div className="conso-header-actions">
@@ -167,7 +149,6 @@ export default function ConsommateurDashboard() {
                 )}
             </header>
 
-            {/* MAIN */}
             <main className="conso-main">
 
                 {/* TITRE */}
@@ -181,7 +162,9 @@ export default function ConsommateurDashboard() {
                     <div className="conso-stat-card">
                         <div>
                             <p className="conso-stat-label">Total commandes</p>
-                            <p className="conso-stat-value">{loadingCommandes ? '...' : commandes.length}</p>
+                            <p className="conso-stat-value">
+                                {loadingCommandes ? '...' : commandes.length}
+                            </p>
                         </div>
                         <div className="conso-stat-icon" style={{background:'#eff6ff', color:'#2563eb'}}>
                             <ShoppingBag size={24} />
@@ -190,7 +173,9 @@ export default function ConsommateurDashboard() {
                     <div className="conso-stat-card">
                         <div>
                             <p className="conso-stat-label">En attente</p>
-                            <p className="conso-stat-value">{loadingCommandes ? '...' : commandes.filter(c => c.statut === 'en_attente').length}</p>
+                            <p className="conso-stat-value">
+                                {loadingCommandes ? '...' : commandes.filter(c => c.statut === 'en_attente').length}
+                            </p>
                         </div>
                         <div className="conso-stat-icon" style={{background:'#fffbeb', color:'#d97706'}}>
                             <Clock size={24} />
@@ -199,7 +184,9 @@ export default function ConsommateurDashboard() {
                     <div className="conso-stat-card">
                         <div>
                             <p className="conso-stat-label">Livrées</p>
-                            <p className="conso-stat-value">{loadingCommandes ? '...' : commandes.filter(c => c.statut === 'livree').length}</p>
+                            <p className="conso-stat-value">
+                                {loadingCommandes ? '...' : commandes.filter(c => c.statut === 'livree').length}
+                            </p>
                         </div>
                         <div className="conso-stat-icon" style={{background:'#f0fdf4', color:'#16a34a'}}>
                             <CheckCircle size={24} />
@@ -243,6 +230,7 @@ export default function ConsommateurDashboard() {
                                     </div>
                                 ) : produits.length === 0 ? (
                                     <div className="conso-empty">
+                                        <Package size={48} color="#d1d5db" />
                                         <p>😔 Aucun produit trouvé</p>
                                         {searchQuery && (
                                             <button
@@ -251,7 +239,7 @@ export default function ConsommateurDashboard() {
                                                     setSearchQuery('');
                                                     setLoadingProduits(true);
                                                     produitService.index()
-                                                        .then(r => setProduits(r.data))
+                                                        .then(r => setProduits(Array.isArray(r.data) ? r.data : []))
                                                         .catch(() => setProduits([]))
                                                         .finally(() => setLoadingProduits(false));
                                                 }}
@@ -265,14 +253,8 @@ export default function ConsommateurDashboard() {
                                         {produits.slice(0, 6).map((p) => (
                                             <div key={p.id} className="conso-product-card">
                                                 <div className="conso-product-img-wrap">
-                                                    <img
-                                                        src={getImageSrc(p)}
-                                                        alt={p.nom}
-                                                        onError={(e) => {
-                                                            e.target.onerror = null;
-                                                            e.target.src = getDefaultImage(p.nom);
-                                                        }}
-                                                    />
+                                                    {/* ✅ image uploadée uniquement */}
+                                                    <ImageProduit src={getImageSrc(p)} alt={p.nom} />
                                                 </div>
                                                 <div className="conso-product-body">
                                                     <div className="conso-product-top">
@@ -286,7 +268,9 @@ export default function ConsommateurDashboard() {
                                                         👨‍🌾 {p.producteur?.prenom} {p.producteur?.nom}
                                                     </p>
                                                     <div className="conso-product-footer">
-                                                        <span className="conso-product-price">{p.prix} FCFA</span>
+                                                        <span className="conso-product-price">
+                                                            {Number(p.prix).toLocaleString()} FCFA
+                                                        </span>
                                                         <span className="conso-product-qty">{p.quantite} kg dispo</span>
                                                     </div>
                                                     <Link to={`/produits/${p.id}`} className="conso-btn-details">
@@ -333,7 +317,10 @@ export default function ConsommateurDashboard() {
                                                         </span>
                                                     </div>
                                                     <p className="conso-commande-qty">{c.quantite} kg</p>
-                                                    <p className="conso-commande-prix">{Number(c.montant_total)?.toLocaleString()} FCFA</p>
+                                                    {/* ✅ c.montant pas c.montant_total */}
+                                                    <p className="conso-commande-prix">
+                                                        {getMontant(c).toLocaleString()} FCFA
+                                                    </p>
                                                     <p className="conso-commande-date">
                                                         {new Date(c.created_at).toLocaleDateString('fr-FR')}
                                                     </p>

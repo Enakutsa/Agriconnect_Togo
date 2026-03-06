@@ -10,17 +10,17 @@ const commandeService = {
     // Détails d'une commande
     show: (id) => api.get(`/commandes/${id}`),
 
-    // Annuler une commande
-    annuler: (id) => api.post(`/commandes/${id}/annuler`),
+    // ✅ PATCH pas POST
+    annuler: (id) => api.patch(`/commandes/${id}/annuler`),
 
-    // Valider une commande (producteur)
-    valider: (id) => api.post(`/commandes/${id}/valider`),
+    // ✅ PATCH pas POST
+    valider: (id) => api.patch(`/commandes/${id}/valider`),
 
-    // Livrer une commande (producteur)
-    livrer: (id) => api.post(`/commandes/${id}/livrer`),
+    // ✅ PATCH pas POST
+    livrer: (id) => api.patch(`/commandes/${id}/livrer`),
 
-    // Commandes reçues (producteur)
-    commandesRecues: () => api.get('/mes-commandes'),
+    // ✅ bonne route /commandes-recues pas /mes-commandes
+    commandesRecues: () => api.get('/commandes-recues'),
 };
 
 export default commandeService;

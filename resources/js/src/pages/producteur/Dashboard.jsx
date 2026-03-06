@@ -7,31 +7,23 @@ import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/producteur.css';
 
-const getDefaultImage = (nom) => {
-    if (!nom) return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
-    const n = nom.toLowerCase();
-    if (n.includes('maïs') || n.includes('mais'))   return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400';
-    if (n.includes('tomate'))   return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400';
-    if (n.includes('igname'))   return 'https://images.unsplash.com/photo-1590165482129-1b8b27698780?w=400';
-    if (n.includes('manioc'))   return 'https://images.unsplash.com/photo-1637360689267-1d9579ca3a3c?w=400';
-    if (n.includes('banane'))   return 'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=400';
-    if (n.includes('mangue'))   return 'https://images.unsplash.com/photo-1601493700631-2851bdcae81b?w=400';
-    if (n.includes('ananas'))   return 'https://images.unsplash.com/photo-1550828520-4cb496926fc9?w=400';
-    if (n.includes('avocat'))   return 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400';
-    if (n.includes('piment'))   return 'https://images.unsplash.com/photo-1583119022894-919a68a3d0e3?w=400';
-    if (n.includes('oignon'))   return 'https://images.unsplash.com/photo-1508747703725-719777637510?w=400';
-    if (n.includes('riz'))      return 'https://images.unsplash.com/photo-1536304993881-ff86e0c9b02b?w=400';
-    if (n.includes('arachide')) return 'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?w=400';
-    if (n.includes('haricot') || n.includes('niébé')) return 'https://images.unsplash.com/photo-1571680322279-a226e6a4cc2a?w=400';
-    if (n.includes('gombo'))    return 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400';
-    if (n.includes('patate'))   return 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400';
-    if (n.includes('chou'))     return 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?w=400';
-    return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+// ✅ image uploadée uniquement, pas de fallback Unsplash
+const getImageSrc = (p) => {
+    if (p?.image_url) return p.image_url;
+    if (p?.image)     return `http://localhost:8000/storage/${p.image}`;
+    return null;
 };
 
-const getImageSrc = (p) => {
-    if (p?.image) return `http://localhost:8000/storage/${p.image}`;
-    return getDefaultImage(p?.nom);
+const ImageProduit = ({ src, alt, className }) => {
+    const [erreur, setErreur] = useState(false);
+    if (!src || erreur) {
+        return (
+            <div className={`${className} prod-img-placeholder`}>
+                <Package size={20} color="#9ca3af" />
+            </div>
+        );
+    }
+    return <img src={src} alt={alt} className={className} onError={() => setErreur(true)} />;
 };
 
 const STATUTS = {
@@ -45,25 +37,31 @@ export default function ProducteurDashboard() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [produits, setProduits] = useState([]);
-    const [commandes, setCommandes] = useState([]);
-    const [loadingProduits, setLoadingProduits] = useState(true);
-    const [loadingCommandes, setLoadingCommandes] = useState(true);
-    const [supprimantId, setSupprimantId] = useState(null);
-    const [validantId, setValidantId] = useState(null);
-    const [livrantId, setLivrantId] = useState(null);
-    const [menuOpen, setMenuOpen] = useState(false);
+    const [produits,          setProduits]          = useState([]);
+    const [commandes,         setCommandes]         = useState([]);
+    const [loadingProduits,   setLoadingProduits]   = useState(true);
+    const [loadingCommandes,  setLoadingCommandes]  = useState(true);
+    const [supprimantId,      setSupprimantId]      = useState(null);
+    const [validantId,        setValidantId]        = useState(null);
+    const [livrantId,         setLivrantId]         = useState(null);
+    const [menuOpen,          setMenuOpen]          = useState(false);
 
     useEffect(() => {
-        // Mes produits
         produitService.mesProduits()
-            .then(res => setProduits(res.data))
+            .then(res => {
+                // ✅ garde contre objet/null
+                const data = Array.isArray(res.data) ? res.data : [];
+                setProduits(data);
+            })
             .catch(() => setProduits([]))
             .finally(() => setLoadingProduits(false));
 
-        // Commandes reçues sur mes produits
         commandeService.commandesRecues()
-            .then(res => setCommandes(res.data))
+            .then(res => {
+                // ✅ garde contre objet/null
+                const data = Array.isArray(res.data) ? res.data : [];
+                setCommandes(data);
+            })
             .catch(() => setCommandes([]))
             .finally(() => setLoadingCommandes(false));
     }, []);
@@ -89,7 +87,7 @@ export default function ProducteurDashboard() {
                 prev.map(c => c.id === id ? { ...c, statut: 'validee' } : c)
             );
         } catch (err) {
-            alert(err.response?.data?.message || 'Erreur.');
+            alert(err.response?.data?.message || 'Erreur lors de la validation.');
         } finally {
             setValidantId(null);
         }
@@ -103,7 +101,7 @@ export default function ProducteurDashboard() {
                 prev.map(c => c.id === id ? { ...c, statut: 'livree' } : c)
             );
         } catch (err) {
-            alert(err.response?.data?.message || 'Erreur.');
+            alert(err.response?.data?.message || 'Erreur lors de la livraison.');
         } finally {
             setLivrantId(null);
         }
@@ -115,9 +113,13 @@ export default function ProducteurDashboard() {
         navigate('/login');
     };
 
+    // ✅ montant (pas montant_total)
     const revenuTotal = commandes
         .filter(c => c.statut !== 'annulee')
-        .reduce((sum, c) => sum + Number(c.montant_total || 0), 0);
+        .reduce((sum, c) => {
+            const m = Number(c.montant ?? 0);
+            return sum + (isNaN(m) ? 0 : m);
+        }, 0);
 
     return (
         <div className="prod-layout">
@@ -134,9 +136,9 @@ export default function ProducteurDashboard() {
                     </Link>
 
                     <nav className="prod-nav">
-                        <Link to="/producteur" className="prod-nav-link active">Tableau de bord</Link>
+                        <Link to="/producteur"         className="prod-nav-link active">Tableau de bord</Link>
                         <Link to="/producteur/publier" className="prod-nav-link">Publier un produit</Link>
-                        <Link to="/profil" className="prod-nav-link">Profil</Link>
+                        <Link to="/profil"             className="prod-nav-link">Profil</Link>
                     </nav>
 
                     <div className="prod-header-actions">
@@ -246,13 +248,11 @@ export default function ProducteurDashboard() {
                                                     <tr key={p.id}>
                                                         <td>
                                                             <div className="prod-table-produit">
-                                                                <img
+                                                                {/* ✅ image uploadée uniquement */}
+                                                                <ImageProduit
                                                                     src={getImageSrc(p)}
                                                                     alt={p.nom}
-                                                                    onError={(e) => {
-                                                                        e.target.onerror = null;
-                                                                        e.target.src = getDefaultImage(p.nom);
-                                                                    }}
+                                                                    className="prod-table-img"
                                                                 />
                                                                 <div>
                                                                     <p className="prod-table-nom">{p.nom}</p>
@@ -260,7 +260,9 @@ export default function ProducteurDashboard() {
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="prod-table-prix">{p.prix} FCFA</td>
+                                                        <td className="prod-table-prix">
+                                                            {Number(p.prix).toLocaleString()} FCFA
+                                                        </td>
                                                         <td>{p.quantite} kg</td>
                                                         <td>
                                                             <span className={`prod-dispo ${p.quantite > 0 ? 'green' : 'red'}`}>
@@ -269,16 +271,17 @@ export default function ProducteurDashboard() {
                                                         </td>
                                                         <td>
                                                             <div className="prod-table-actions">
-                                                                <Link to={`/produits/${p.id}`} className="prod-action-btn">
+                                                                <Link to={`/produits/${p.id}`} className="prod-action-btn" title="Voir">
                                                                     <Eye size={15} />
                                                                 </Link>
-                                                                <Link to={`/producteur/produit/${p.id}/modifier`} className="prod-action-btn">
+                                                                <Link to={`/producteur/produit/${p.id}/modifier`} className="prod-action-btn" title="Modifier">
                                                                     <Edit size={15} />
                                                                 </Link>
                                                                 <button
                                                                     onClick={() => handleSupprimer(p.id)}
                                                                     disabled={supprimantId === p.id}
                                                                     className="prod-action-btn red"
+                                                                    title="Supprimer"
                                                                 >
                                                                     <Trash2 size={15} />
                                                                 </button>
@@ -315,16 +318,15 @@ export default function ProducteurDashboard() {
                                     <div className="prod-commandes-list">
                                         {commandes.map((c) => {
                                             const s = STATUTS[c.statut] || STATUTS.en_attente;
+                                            const montant = Number(c.montant ?? 0);
                                             return (
                                                 <div key={c.id} className="prod-commande-item">
                                                     <div className="prod-commande-img">
-                                                        <img
+                                                        {/* ✅ image uploadée uniquement */}
+                                                        <ImageProduit
                                                             src={getImageSrc(c.produit)}
                                                             alt={c.produit?.nom}
-                                                            onError={(e) => {
-                                                                e.target.onerror = null;
-                                                                e.target.src = getDefaultImage(c.produit?.nom);
-                                                            }}
+                                                            className="prod-commande-photo"
                                                         />
                                                     </div>
                                                     <div className="prod-commande-info">
@@ -341,10 +343,12 @@ export default function ProducteurDashboard() {
                                                         </div>
                                                         <div className="prod-commande-meta">
                                                             <span>{c.quantite} kg</span>
-                                                            <span className="prod-commande-prix">{Number(c.montant_total).toLocaleString()} FCFA</span>
+                                                            {/* ✅ c.montant pas c.montant_total */}
+                                                            <span className="prod-commande-prix">
+                                                                {isNaN(montant) ? '—' : montant.toLocaleString()} FCFA
+                                                            </span>
                                                             <span>{new Date(c.created_at).toLocaleDateString('fr-FR')}</span>
                                                         </div>
-                                                        {/* ACTIONS SELON STATUT */}
                                                         <div className="prod-commande-actions">
                                                             {c.statut === 'en_attente' && (
                                                                 <button
@@ -429,19 +433,34 @@ export default function ProducteurDashboard() {
                                 <div className="prod-card-body">
                                     <h3 className="prod-warning-title">⚠️ Stock faible</h3>
                                     <div className="prod-warning-list">
-                                        {produits.filter(p => p.quantite < 10 && p.quantite > 0).map(p => (
-                                            <div key={p.id} className="prod-warning-item">
-                                                <span>{p.nom}</span>
-                                                <span className="prod-warning-qty">{p.quantite} kg</span>
-                                            </div>
-                                        ))}
+                                        {produits
+                                            .filter(p => p.quantite < 10 && p.quantite > 0)
+                                            .map(p => (
+                                                <div key={p.id} className="prod-warning-item">
+                                                    <span>{p.nom}</span>
+                                                    <span className="prod-warning-qty">{p.quantite} kg</span>
+                                                </div>
+                                            ))
+                                        }
                                     </div>
                                 </div>
                             </div>
                         )}
+
+                        {/* ajouter prod-img-placeholder dans producteur.css */}
+                        <style>{`
+                            .prod-img-placeholder {
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                background: #f3f4f6;
+                                border-radius: 6px;
+                                flex-shrink: 0;
+                            }
+                        `}</style>
                     </div>
                 </div>
             </main>
         </div>
     );
-}
+}  

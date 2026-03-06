@@ -3,24 +3,33 @@ import { createContext, useState, useEffect } from 'react';
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [token, setToken] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [user,    setUser]    = useState(null);
+    const [token,   setToken]   = useState(null);
+    const [loading, setLoading] = useState(true); // ← bloque le rendu tant que pas chargé
 
     useEffect(() => {
-        const savedUser = localStorage.getItem('user');
-        const savedToken = localStorage.getItem('token');
-        if (savedUser && savedToken) {
-            setUser(JSON.parse(savedUser));
-            setToken(savedToken);
+        try {
+            const savedUser  = localStorage.getItem('user');
+            const savedToken = localStorage.getItem('token');
+
+            if (savedUser && savedToken) {
+                const parsedUser = JSON.parse(savedUser);
+                setUser(parsedUser);
+                setToken(savedToken);
+            }
+        } catch (e) {
+            // JSON corrompu → on nettoie
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }, []);
 
     const login = (userData, tokenData) => {
         setUser(userData);
         setToken(tokenData);
-        localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('user',  JSON.stringify(userData));
         localStorage.setItem('token', tokenData);
     };
 
@@ -29,6 +38,8 @@ export function AuthProvider({ children }) {
         setToken(null);
         localStorage.removeItem('user');
         localStorage.removeItem('token');
+        localStorage.removeItem('otp_email');
+        localStorage.removeItem('otp_user_id');
     };
 
     return (

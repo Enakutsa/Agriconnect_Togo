@@ -27,18 +27,19 @@ export default function PublishProduct() {
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
-        nom: '',
-        categorie: '',
-        prix: '',
-        quantite: '',
-        marche: '',
+        nom:         '',
+        categorie:   '',
+        prix:        '',
+        quantite:    '',
+        marche:      '',
         description: '',
+        statut:      'disponible',
     });
-    const [imageFile, setImageFile] = useState(null);
+    const [imageFile,    setImageFile]    = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [menuOpen, setMenuOpen] = useState(false);
+    const [loading,      setLoading]      = useState(false);
+    const [error,        setError]        = useState('');
+    const [menuOpen,     setMenuOpen]     = useState(false);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -67,7 +68,6 @@ export default function PublishProduct() {
 
         setLoading(true);
         try {
-            // FormData pour envoyer l'image + données
             const data = new FormData();
             data.append('nom',         formData.nom);
             data.append('categorie',   formData.categorie);
@@ -75,6 +75,7 @@ export default function PublishProduct() {
             data.append('quantite',    formData.quantite);
             data.append('marche',      formData.marche);
             data.append('description', formData.description);
+            data.append('statut',      formData.statut);
             if (imageFile) {
                 data.append('image', imageFile);
             }
@@ -112,9 +113,9 @@ export default function PublishProduct() {
                     </Link>
 
                     <nav className="pp-nav">
-                        <Link to="/producteur" className="pp-nav-link">Tableau de bord</Link>
+                        <Link to="/producteur"         className="pp-nav-link">Tableau de bord</Link>
                         <Link to="/producteur/publier" className="pp-nav-link active">Publier un produit</Link>
-                        <Link to="/profil" className="pp-nav-link">Profil</Link>
+                        <Link to="/profil"             className="pp-nav-link">Profil</Link>
                     </nav>
 
                     <div className="pp-header-actions">
@@ -292,6 +293,27 @@ export default function PublishProduct() {
                                 <p className="pp-hint">Donnez un maximum d'informations pour rassurer les acheteurs</p>
                             </div>
 
+                            {/* STATUT */}
+                            <div className="pp-form-group">
+                                <label className="pp-label" htmlFor="statut">Statut du produit</label>
+                                <select
+                                    id="statut"
+                                    name="statut"
+                                    value={formData.statut}
+                                    onChange={handleChange}
+                                    className="pp-select"
+                                >
+                                    <option value="disponible">✅ Disponible — visible par les acheteurs</option>
+                                    <option value="epuise">❌ Épuisé — stock terminé</option>
+                                    <option value="suspendu">⏸ Suspendu — masqué temporairement</option>
+                                </select>
+                                <p className="pp-hint">
+                                    {formData.statut === 'disponible' && 'Votre produit sera visible et commandable par tous les acheteurs.'}
+                                    {formData.statut === 'epuise'     && 'Votre produit sera visible mais ne pourra pas être commandé.'}
+                                    {formData.statut === 'suspendu'   && 'Votre produit sera masqué et invisible pour les acheteurs.'}
+                                </p>
+                            </div>
+
                             {/* CONSEILS */}
                             <div className="pp-conseils">
                                 <h4>💡 Conseils pour une bonne publication</h4>
@@ -313,6 +335,47 @@ export default function PublishProduct() {
                                 </label>
                             </div>
 
+                            {/* APERÇU RÉCAPITULATIF */}
+                            {formData.nom && formData.prix && formData.quantite && (
+                                <div className="pp-recap">
+                                    <h4>📋 Récapitulatif</h4>
+                                    <div className="pp-recap-grid">
+                                        <div className="pp-recap-item">
+                                            <span>Produit</span>
+                                            <strong>{formData.nom}</strong>
+                                        </div>
+                                        {formData.categorie && (
+                                            <div className="pp-recap-item">
+                                                <span>Catégorie</span>
+                                                <strong>{formData.categorie}</strong>
+                                            </div>
+                                        )}
+                                        <div className="pp-recap-item">
+                                            <span>Prix</span>
+                                            <strong>{Number(formData.prix).toLocaleString()} FCFA / kg</strong>
+                                        </div>
+                                        <div className="pp-recap-item">
+                                            <span>Quantité</span>
+                                            <strong>{formData.quantite} kg</strong>
+                                        </div>
+                                        {formData.marche && (
+                                            <div className="pp-recap-item">
+                                                <span>Marché</span>
+                                                <strong>{formData.marche}</strong>
+                                            </div>
+                                        )}
+                                        <div className="pp-recap-item">
+                                            <span>Statut</span>
+                                            <strong className={`pp-recap-statut ${formData.statut}`}>
+                                                {formData.statut === 'disponible' && '✅ Disponible'}
+                                                {formData.statut === 'epuise'     && '❌ Épuisé'}
+                                                {formData.statut === 'suspendu'   && '⏸ Suspendu'}
+                                            </strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* ACTIONS */}
                             <div className="pp-actions">
                                 <button
@@ -327,7 +390,7 @@ export default function PublishProduct() {
                                     disabled={loading}
                                     className="pp-btn-publier"
                                 >
-                                    {loading ? 'Publication en cours...' : 'Publier le produit'}
+                                    {loading ? 'Publication en cours...' : '🚀 Publier le produit'}
                                 </button>
                             </div>
                         </form>

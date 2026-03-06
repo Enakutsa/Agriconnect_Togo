@@ -14,12 +14,11 @@ api.interceptors.request.use((config) => {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
-});
+}, (error) => Promise.reject(error));
 
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        // Redirige SEULEMENT si token existe (utilisateur connecté)
         if (error.response?.status === 401) {
             const token = localStorage.getItem('token');
             if (token) {
