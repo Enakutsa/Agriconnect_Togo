@@ -1,0 +1,298 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.gros-layout {
+    min-height: 100vh;
+    background: #f9fafb;
+    font-family: system-ui, sans-serif;
+}
+
+/* ===== HEADER ===== */
+.gros-header {
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.gros-header-inner {
+    max-width: 1280px; margin: 0 auto;
+    padding: 0 24px; height: 64px;
+    display: flex; align-items: center;
+    justify-content: space-between; gap: 16px;
+}
+
+.gros-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+
+.gros-logo-box {
+    width: 38px; height: 38px; background: #2563eb;
+    border-radius: 8px; display: flex;
+    align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 15px;
+}
+
+.gros-logo-title { font-size: 16px; font-weight: 700; color: #111827; }
+.gros-logo-sub   { font-size: 11px; color: #9ca3af; }
+
+.gros-nav { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; }
+
+.gros-nav-link {
+    color: #6b7280; text-decoration: none;
+    font-size: 14px; font-weight: 500;
+    padding: 6px 14px; border-radius: 8px;
+    transition: all 0.2s; white-space: nowrap;
+}
+
+.gros-nav-link:hover  { color: #2563eb; background: #eff6ff; }
+.gros-nav-link.active { color: #2563eb; background: #eff6ff; font-weight: 600; }
+
+.gros-header-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.gros-user-name { font-size: 13px; color: #374151; font-weight: 500; }
+
+.gros-logout-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: none; border: 1px solid #e5e7eb;
+    color: #6b7280; padding: 6px 14px;
+    border-radius: 8px; font-size: 13px;
+    cursor: pointer; transition: all 0.2s;
+}
+
+.gros-logout-btn:hover { border-color: #dc2626; color: #dc2626; }
+
+.gros-menu-btn { display: none; background: none; border: none; cursor: pointer; }
+
+.gros-mobile-menu {
+    border-top: 1px solid #e5e7eb; padding: 12px 24px;
+    display: flex; flex-direction: column; gap: 4px;
+}
+
+.gros-mobile-menu a,
+.gros-mobile-menu button {
+    color: #374151; text-decoration: none;
+    font-size: 14px; padding: 8px 0; display: block;
+    background: none; border: none; cursor: pointer; text-align: left;
+}
+
+@media (max-width: 900px) {
+    .gros-nav            { display: none; }
+    .gros-header-actions { display: none; }
+    .gros-menu-btn       { display: block; }
+}
+
+/* ===== MAIN ===== */
+.gros-main { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+.gros-page-title    { margin-bottom: 24px; }
+.gros-page-title h1 { font-size: 1.8rem; font-weight: 800; color: #111827; margin-bottom: 4px; }
+.gros-page-title p  { font-size: 14px; color: #6b7280; }
+
+/* ===== STATS ===== */
+.gros-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px; margin-bottom: 28px;
+}
+
+@media (max-width: 1024px) { .gros-stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px)  { .gros-stats-grid { grid-template-columns: 1fr; } }
+
+.gros-stat-card {
+    background: white; border-radius: 12px;
+    padding: 20px 24px;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #f3f4f6;
+}
+
+.gros-stat-label { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
+.gros-stat-value { font-size: 2rem; font-weight: 800; color: #111827; }
+
+.gros-stat-icon {
+    width: 48px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0;
+}
+
+/* ===== GRILLE ===== */
+.gros-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 1024px) { .gros-grid { grid-template-columns: 1fr; } }
+
+.gros-col-main { display: flex; flex-direction: column; gap: 24px; }
+.gros-col-side { display: flex; flex-direction: column; gap: 20px; }
+
+/* ===== CARD ===== */
+.gros-card {
+    background: white; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #f3f4f6; overflow: hidden;
+}
+
+.gros-card-header {
+    padding: 16px 24px; border-bottom: 1px solid #f3f4f6;
+    display: flex; align-items: center; justify-content: space-between;
+}
+
+.gros-card-header h2 { font-size: 1rem; font-weight: 700; color: #111827; }
+.gros-card-body      { padding: 20px 24px; }
+
+.gros-voir-tout { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 500; }
+.gros-voir-tout:hover { text-decoration: underline; }
+
+/* ===== TABLE ===== */
+.gros-table-wrap { overflow-x: auto; }
+
+.gros-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+.gros-table th {
+    text-align: left; padding: 10px 12px;
+    font-size: 12px; font-weight: 600; color: #6b7280;
+    border-bottom: 1px solid #f3f4f6;
+    background: #f9fafb; white-space: nowrap;
+}
+
+.gros-table td {
+    padding: 12px; border-bottom: 1px solid #f9fafb;
+    color: #374151; vertical-align: middle;
+}
+
+.gros-table tr:last-child td { border-bottom: none; }
+.gros-table tr:hover td      { background: #f9fafb; }
+
+.gros-table-produit { display: flex; align-items: center; gap: 10px; }
+
+.gros-table-img {
+    width: 44px; height: 44px; border-radius: 8px;
+    object-fit: cover; background: #f3f4f6;
+    flex-shrink: 0; display: block;
+}
+
+.gros-img-placeholder {
+    width: 44px; height: 44px; border-radius: 8px;
+    background: #f3f4f6; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.gros-table-nom        { font-size: 14px; font-weight: 600; color: #111827; }
+.gros-table-marche     { font-size: 12px; color: #9ca3af; }
+.gros-table-producteur { font-size: 13px; color: #374151; }
+.gros-table-prix       { font-weight: 700; color: #16a34a; }
+.gros-table-date       { font-size: 13px; color: #6b7280; }
+
+.gros-stock-badge {
+    display: inline-block;
+    background: #eff6ff; color: #2563eb;
+    border: 1px solid #bfdbfe;
+    font-size: 12px; font-weight: 600;
+    padding: 3px 10px; border-radius: 999px;
+}
+
+.gros-badge {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 999px;
+    white-space: nowrap;
+}
+
+.gros-btn-commander {
+    display: inline-block;
+    background: #2563eb; color: white;
+    padding: 6px 14px; border-radius: 7px;
+    font-size: 12px; font-weight: 600;
+    text-decoration: none; transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.gros-btn-commander:hover { background: #1d4ed8; }
+
+/* ===== RÉSUMÉ ===== */
+.gros-resume-list { display: flex; flex-direction: column; gap: 8px; }
+
+.gros-resume-item {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 8px 0;
+    border-bottom: 1px solid #f3f4f6; font-size: 14px;
+}
+
+.gros-resume-item:last-child { border-bottom: none; }
+.gros-resume-label { color: #6b7280; }
+
+.gros-resume-count {
+    font-size: 13px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px;
+}
+
+/* ===== ACTIONS RAPIDES ===== */
+.gros-actions-list { display: flex; flex-direction: column; gap: 8px; }
+
+.gros-quick-action {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1px solid #e5e7eb;
+    border-radius: 8px; text-decoration: none;
+    color: #374151; font-size: 14px; font-weight: 500;
+    transition: all 0.2s;
+}
+
+.gros-quick-action:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+
+/* ===== OPPORTUNITÉS ===== */
+.gros-opportunites { display: flex; flex-direction: column; gap: 10px; }
+
+.gros-opportunite-item {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 12px;
+    border: 1px solid #e5e7eb; border-radius: 8px;
+    gap: 12px; transition: all 0.2s;
+}
+
+.gros-opportunite-item:hover { border-color: #2563eb; background: #f8faff; }
+
+.gros-opportunite-nom    { font-size: 14px; font-weight: 600; color: #111827; }
+.gros-opportunite-detail { font-size: 12px; color: #16a34a; font-weight: 600; margin: 2px 0; }
+.gros-opportunite-marche { font-size: 11px; color: #9ca3af; }
+
+.gros-btn-voir {
+    padding: 6px 14px; border: 1px solid #2563eb;
+    border-radius: 7px; font-size: 12px; font-weight: 600;
+    color: #2563eb; text-decoration: none;
+    transition: all 0.2s; white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.gros-btn-voir:hover { background: #2563eb; color: white; }
+
+.gros-btn-explorer {
+    display: inline-block; margin-top: 8px;
+    background: #2563eb; color: white;
+    padding: 8px 20px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    text-decoration: none; transition: background 0.2s;
+}
+
+.gros-btn-explorer:hover { background: #1d4ed8; }
+
+/* ===== EMPTY ===== */
+.gros-empty {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 12px;
+    padding: 40px 0; color: #9ca3af; font-size: 14px;
+}
+
+/* ===== SKELETON ===== */
+.gros-skeletons { display: flex; flex-direction: column; gap: 10px; }
+
+.gros-skeleton {
+    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background-size: 200% 100%;
+    border-radius: 8px;
+    animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}

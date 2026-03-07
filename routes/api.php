@@ -10,6 +10,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\AuthLogController;
+use App\Http\Controllers\PasswordResetController;
 
 /**
  * =============================================
@@ -19,6 +20,9 @@ use App\Http\Controllers\AuthLogController;
 Route::post('/register',   [AuthController::class, 'register']);
 Route::post('/login',      [AuthController::class, 'login']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
+// ✅ Mot de passe oublié (routes publiques, pas besoin d'auth)
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
+Route::post('/reset-password',  [PasswordResetController::class, 'resetPassword']);
 
 // ✅ Produits publics — tout le monde peut voir les produits
 Route::get('/produits',            [ProduitController::class, 'index']);

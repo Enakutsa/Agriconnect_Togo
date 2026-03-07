@@ -647,6 +647,60 @@ body { font-family: 'Inter', system-ui, sans-serif; }
     transition: color 0.2s;
 }
 
+/* ✅ Bouton reset recherche */
+.home-reset-btn {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: white;
+    color: #6b7280;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+.home-reset-btn:hover { border-color: #dc2626; color: #dc2626; }
+
+/* ✅ Hint connexion discret */
+.home-login-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 14px 24px;
+    background: #f9fafb;
+    border: 1px dashed #e5e7eb;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #9ca3af;
+}
+.home-login-hint a {
+    color: #16a34a;
+    font-weight: 600;
+    text-decoration: none;
+}
+.home-login-hint a:hover { text-decoration: underline; }
+
+/* ✅ Spinner recherche */
+.hero-search-spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ✅ produits-empty */
+.produits-empty {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 12px;
+    padding: 60px 0; color: #9ca3af; font-size: 15px;
+}
+
 .footer-links a:hover { color: white; }
 
 .footer-bottom {

@@ -175,6 +175,100 @@
     transition: color 0.2s;
 }
 
+
+/* ===== MOT DE PASSE OUBLIÉ ===== */
+.form-check-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.forgot-link {
+    font-size: 13px;
+    color: #16a34a;
+    text-decoration: none;
+    font-weight: 500;
+}
+.forgot-link:hover { text-decoration: underline; }
+
+/* ===== SUCCÈS ===== */
+.forgot-success {
+    text-align: center;
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.forgot-success-icon { margin-bottom: 8px; }
+
+.forgot-success h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.forgot-success p {
+    font-size: 14px;
+    color: #6b7280;
+    line-height: 1.6;
+}
+
+.forgot-success-note {
+    font-size: 12px !important;
+    color: #9ca3af !important;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 16px;
+}
+
+/* ===== INVALID TOKEN ===== */
+.reset-invalid {
+    text-align: center;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+/* ===== ICONE MAIL ===== */
+.forgot-mail-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* ===== RÈGLES MOT DE PASSE ===== */
+.reset-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 16px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.reset-rule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #9ca3af;
+    transition: color 0.2s;
+}
+
+.reset-rule.ok { color: #16a34a; font-weight: 500; }
+
 .link:hover { color: #15803d; text-decoration: underline; }
 
 /* RESPONSIVE */

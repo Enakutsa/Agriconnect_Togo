@@ -1,41 +1,55 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import PrivateRoute from '../components/PrivateRoute';
-import { useAuth } from '../hooks/useAuth';
-import Login from '../pages/auth/Login';
-import Register from '../pages/auth/Register';
-import Otp from '../pages/auth/Otp';
-import ProducteurDashboard from '../pages/producteur/Dashboard';
-import PublishProduct from '../pages/producteur/PublishProduct';
-import EditProduct from '../pages/producteur/EditProduct';
+import PrivateRoute          from '../components/PrivateRoute';
+import { useAuth }           from '../hooks/useAuth';
+
+import Home                  from '../pages/Home';
+import Login                 from '../pages/auth/Login';
+import Register              from '../pages/auth/Register';
+import Otp                   from '../pages/auth/Otp';
+import ForgotPassword        from '../pages/auth/ForgotPassword';   // ✅
+import ResetPassword         from '../pages/auth/ResetPassword';    // ✅
+
+import ProducteurDashboard   from '../pages/producteur/Dashboard';
+import PublishProduct        from '../pages/producteur/PublishProduct';
+import EditProduct           from '../pages/producteur/EditProduct';
+
 import ConsommateurDashboard from '../pages/consommateur/Dashboard';
-import ProductList from '../pages/consommateur/ProductList';
-import ProductDetails from '../pages/consommateur/ProductDetails';
-import OrderHistory from '../pages/consommateur/OrderHistory';
-import GrossisteDashboard from '../pages/grossiste/Dashboard';
+import ProductList           from '../pages/consommateur/ProductList';
+import ProductDetails        from '../pages/consommateur/ProductDetails';
+import OrderHistory          from '../pages/consommateur/OrderHistory';
+
+import GrossisteDashboard    from '../pages/grossiste/Dashboard';
 import GrossisteOrderHistory from '../pages/grossiste/OrderHistory';
-import Profile from '../pages/Profile';
-import NotFound from '../pages/NotFound';
-import Home from '../pages/Home';
+
+import Profile               from '../pages/Profile';
+import NotFound              from '../pages/NotFound';
 
 export default function AppRoutes() {
     const { user } = useAuth();
+
     return (
         <Routes>
+
+            {/* ── Public ── */}
             <Route path="/"     element={<Home />} />
             <Route path="/home" element={<Home />} />
 
-            {/* Auth */}
-            <Route path="/login"    element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/otp"      element={<Otp />} />
+            {/* ── Auth ── */}
+            <Route path="/login"            element={<Login />} />
+            <Route path="/register"         element={<Register />} />
+            <Route path="/otp"              element={<Otp />} />
+            <Route path="/forgot-password"  element={<ForgotPassword />} />  {/* ✅ */}
+            <Route path="/reset-password"   element={<ResetPassword />} />   {/* ✅ */}
 
-            {/* Produits publics */}
-            <Route path="/produits" element={<ProductList />} />
+            {/* ── Produits publics ── */}
+            <Route path="/produits"     element={<ProductList />} />
             <Route path="/produits/:id" element={
-                user ? <ProductDetails /> : <Navigate to="/login" replace />
+                user
+                    ? <ProductDetails />
+                    : <Navigate to="/login" replace />
             } />
 
-            {/* Producteur */}
+            {/* ── Producteur ── */}
             <Route path="/producteur" element={
                 <PrivateRoute roles={['producteur']}>
                     <ProducteurDashboard />
@@ -46,14 +60,13 @@ export default function AppRoutes() {
                     <PublishProduct />
                 </PrivateRoute>
             } />
-            {/* ✅ Route modifier produit */}
             <Route path="/producteur/produit/:id/modifier" element={
                 <PrivateRoute roles={['producteur']}>
                     <EditProduct />
                 </PrivateRoute>
             } />
 
-            {/* Consommateur */}
+            {/* ── Consommateur ── */}
             <Route path="/consommateur" element={
                 <PrivateRoute roles={['consommateur']}>
                     <ConsommateurDashboard />
@@ -65,7 +78,7 @@ export default function AppRoutes() {
                 </PrivateRoute>
             } />
 
-            {/* Grossiste */}
+            {/* ── Grossiste ── */}
             <Route path="/grossiste" element={
                 <PrivateRoute roles={['grossiste']}>
                     <GrossisteDashboard />
@@ -77,14 +90,16 @@ export default function AppRoutes() {
                 </PrivateRoute>
             } />
 
-            {/* Profil */}
+            {/* ── Profil ── */}
             <Route path="/profil" element={
                 <PrivateRoute roles={['producteur', 'consommateur', 'grossiste']}>
                     <Profile />
                 </PrivateRoute>
             } />
 
+            {/* ── 404 ── */}
             <Route path="*" element={<NotFound />} />
+
         </Routes>
     );
 }

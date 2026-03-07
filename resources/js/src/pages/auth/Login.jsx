@@ -6,11 +6,12 @@ import '../../assets/styles/pages/login.css';
 
 export default function Login() {
     const navigate = useNavigate();
+
     const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [formData, setFormData] = useState({
-        email: '',
+    const [loading,      setLoading]      = useState(false);
+    const [error,        setError]        = useState('');
+    const [formData,     setFormData]     = useState({
+        email:        '',
         mot_de_passe: '',
     });
 
@@ -22,11 +23,9 @@ export default function Login() {
         e.preventDefault();
         setError('');
         setLoading(true);
-
         try {
             const res = await authService.login(formData);
-            // Stocker email pour la page OTP
-            localStorage.setItem('otp_email', res.data.email);
+            localStorage.setItem('otp_email',   res.data.email);
             localStorage.setItem('otp_user_id', res.data.utilisateur_id);
             navigate('/otp');
         } catch (err) {
@@ -39,15 +38,14 @@ export default function Login() {
     return (
         <div className="login-container">
             <div className="login-card">
+
                 <div className="login-header">
                     <div className="logo">AC</div>
                     <h2>Connexion</h2>
                     <p>Connectez-vous à votre compte AgriConnect Togo</p>
                 </div>
 
-                {error && (
-                    <div className="login-error">⚠️ {error}</div>
-                )}
+                {error && <div className="login-error">⚠️ {error}</div>}
 
                 <form onSubmit={handleSubmit} className="login-form">
 
@@ -86,9 +84,15 @@ export default function Login() {
                         </div>
                     </div>
 
-                    <div className="form-check">
-                        <input type="checkbox" id="remember" />
-                        <label htmlFor="remember">Se souvenir de moi</label>
+                    {/* ✅ Se souvenir + Mot de passe oublié */}
+                    <div className="form-check-row">
+                        <div className="form-check">
+                            <input type="checkbox" id="remember" />
+                            <label htmlFor="remember">Se souvenir de moi</label>
+                        </div>
+                        <Link to="/forgot-password" className="forgot-link">
+                            Mot de passe oublié ?
+                        </Link>
                     </div>
 
                     <button type="submit" className="btn-submit" disabled={loading}>
@@ -103,6 +107,7 @@ export default function Login() {
                     <div className="text-center">
                         <Link to="/" className="link">← Retour à l'accueil</Link>
                     </div>
+
                 </form>
             </div>
         </div>

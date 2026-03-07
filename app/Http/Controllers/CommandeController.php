@@ -52,21 +52,19 @@ class CommandeController extends Controller
 
     /**
      * Historique des commandes de l'acheteur connecté
-     * ✅ Inclut image et producteur
      */
     public function mesCommandes()
     {
         $commandes = Commande::where('acheteur_id', Auth::id())
             ->with([
                 'produit' => function ($q) {
-                    $q->with('producteur:id,nom,prenom,telephone,localisation');
+                    $q->with('producteur:id,nom,prenom,telephone');
                 }
             ])
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($c) {
                 if ($c->produit) {
-                    // ✅ image_url calculée ici pour le frontend
                     $c->produit->image_url = $c->produit->image
                         ? asset('storage/' . $c->produit->image)
                         : null;
@@ -125,7 +123,7 @@ class CommandeController extends Controller
     }
 
     /**
-     * ✅ Supprimer une commande (seulement si annulee ou livree)
+     * Supprimer une commande (seulement si annulee ou livree)
      */
     public function supprimer(Request $request, $id)
     {
@@ -149,30 +147,31 @@ class CommandeController extends Controller
 
     /**
      * Commandes reçues par le producteur
-     * ✅ Inclut image
+     * ✅ makeVisible('role') pour forcer l'affichage du role dans le JSON
      */
-    public function commandesRecues()
+    public function commandesRecues(Request $request)
     {
-        $commandes = Commande::whereHas('produit', function ($query) {
-                $query->where('producteur_id', Auth::id());
-            })
-            ->with([
-                'produit' => function ($q) {
-                    $q->select('id', 'nom', 'prix', 'marche', 'image');
-                },
-                'acheteur:id,nom,prenom,email,telephone'
-            ])
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($c) {
-                if ($c->produit) {
-                    // ✅ image_url pour le frontend
-                    $c->produit->image_url = $c->produit->image
-                        ? asset('storage/' . $c->produit->image)
-                        : null;
-                }
-                return $c;
-            });
+        $commandes = Commande::with([
+            'produit',
+            'acheteur'   // ✅ on charge tout l'acheteur sans restriction de colonnes
+        ])
+        ->whereHas('produit', function ($q) use ($request) {
+            $q->where('producteur_id', $request->user()->id);
+        })
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+        $commandes->each(function ($c) {
+            // ✅ image produit
+            if ($c->produit && $c->produit->image) {
+                $c->produit->image_url = asset('storage/' . $c->produit->image);
+            }
+
+            // ✅ forcer role visible même s'il est dans $hidden
+            if ($c->acheteur) {
+                $c->acheteur->makeVisible(['role', 'nom', 'prenom', 'email', 'telephone']);
+            }
+        });
 
         return response()->json($commandes);
     }
