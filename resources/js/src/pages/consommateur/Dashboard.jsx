@@ -7,14 +7,12 @@ import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/consommateur.css';
 
-// ✅ Image uploadée uniquement — pas de fallback Unsplash
 const getImageSrc = (p) => {
     if (p?.image_url) return p.image_url;
     if (p?.image)     return `http://localhost:8000/storage/${p.image}`;
     return null;
 };
 
-// Composant image avec placeholder si pas d'image
 const ImageProduit = ({ src, alt }) => {
     const [erreur, setErreur] = useState(false);
     if (!src || erreur) {
@@ -24,12 +22,26 @@ const ImageProduit = ({ src, alt }) => {
             </div>
         );
     }
+    return <img src={src} alt={alt} onError={() => setErreur(true)} />;
+};
+
+// ✅ Badge statut produit
+const StatutBadge = ({ statut }) => {
+    const map = {
+        disponible: { label: 'Disponible', color: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' },
+        epuise:     { label: 'Épuisé',     color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+        suspendu:   { label: 'Suspendu',   color: '#6b7280', bg: '#f3f4f6', border: '#e5e7eb' },
+    };
+    const s = map[statut] || map.suspendu;
     return (
-        <img
-            src={src}
-            alt={alt}
-            onError={() => setErreur(true)}
-        />
+        <span style={{
+            fontSize: '10px', fontWeight: 600,
+            padding: '2px 7px', borderRadius: '999px',
+            color: s.color, background: s.bg,
+            border: `1px solid ${s.border}`,
+        }}>
+            {s.label}
+        </span>
     );
 };
 
@@ -37,16 +49,15 @@ export default function ConsommateurDashboard() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [produits,          setProduits]          = useState([]);
-    const [commandes,         setCommandes]         = useState([]);
-    const [searchQuery,       setSearchQuery]       = useState('');
-    const [loadingProduits,   setLoadingProduits]   = useState(true);
-    const [loadingCommandes,  setLoadingCommandes]  = useState(true);
-    const [searching,         setSearching]         = useState(false);
-    const [menuOpen,          setMenuOpen]          = useState(false);
+    const [produits,         setProduits]         = useState([]);
+    const [commandes,        setCommandes]        = useState([]);
+    const [searchQuery,      setSearchQuery]      = useState('');
+    const [loadingProduits,  setLoadingProduits]  = useState(true);
+    const [loadingCommandes, setLoadingCommandes] = useState(true);
+    const [searching,        setSearching]        = useState(false);
+    const [menuOpen,         setMenuOpen]         = useState(false);
 
     useEffect(() => {
-        // ✅ Garde contre réponse non-tableau
         produitService.index()
             .then(res => setProduits(Array.isArray(res.data) ? res.data : []))
             .catch(() => setProduits([]))
@@ -72,7 +83,6 @@ export default function ConsommateurDashboard() {
         setLoadingProduits(true);
         try {
             const res = await produitService.rechercher(searchQuery);
-            // ✅ rechercher retourne { produits: [...] } ou tableau direct
             const data = res.data?.produits ?? res.data;
             setProduits(Array.isArray(data) ? data : []);
         } catch {
@@ -89,7 +99,7 @@ export default function ConsommateurDashboard() {
         navigate('/login');
     };
 
-    const getStatut = (statut) => {
+    const getStatutCommande = (statut) => {
         const map = {
             en_attente: { text: 'En attente', color: '#d97706', bg: '#fffbeb' },
             validee:    { text: 'Validée',    color: '#16a34a', bg: '#f0fdf4' },
@@ -99,7 +109,6 @@ export default function ConsommateurDashboard() {
         return map[statut] || { text: statut, color: '#6b7280', bg: '#f3f4f6' };
     };
 
-    // ✅ montant (pas montant_total)
     const getMontant = (c) => {
         const m = Number(c.montant ?? 0);
         return isNaN(m) ? 0 : m;
@@ -108,7 +117,6 @@ export default function ConsommateurDashboard() {
     return (
         <div className="conso-layout">
 
-            {/* HEADER */}
             <header className="conso-header">
                 <div className="conso-header-inner">
                     <Link to="/" className="conso-logo">
@@ -151,20 +159,16 @@ export default function ConsommateurDashboard() {
 
             <main className="conso-main">
 
-                {/* TITRE */}
                 <div className="conso-page-title">
                     <h1>Tableau de bord</h1>
                     <p>Bonjour <strong>{user?.prenom}</strong> ! Trouvez les meilleurs produits aux meilleurs prix.</p>
                 </div>
 
-                {/* STATS */}
                 <div className="conso-stats-grid">
                     <div className="conso-stat-card">
                         <div>
                             <p className="conso-stat-label">Total commandes</p>
-                            <p className="conso-stat-value">
-                                {loadingCommandes ? '...' : commandes.length}
-                            </p>
+                            <p className="conso-stat-value">{loadingCommandes ? '...' : commandes.length}</p>
                         </div>
                         <div className="conso-stat-icon" style={{background:'#eff6ff', color:'#2563eb'}}>
                             <ShoppingBag size={24} />
@@ -194,10 +198,8 @@ export default function ConsommateurDashboard() {
                     </div>
                 </div>
 
-                {/* GRILLE */}
                 <div className="conso-grid">
 
-                    {/* COLONNE GAUCHE — PRODUITS */}
                     <div className="conso-col-main">
                         <div className="conso-card">
                             <div className="conso-card-header">
@@ -206,7 +208,6 @@ export default function ConsommateurDashboard() {
                             </div>
                             <div className="conso-card-body">
 
-                                {/* RECHERCHE */}
                                 <form onSubmit={handleSearch} className="conso-search-form">
                                     <div className="conso-search-input-wrap">
                                         <Search size={18} className="conso-search-icon" />
@@ -223,7 +224,6 @@ export default function ConsommateurDashboard() {
                                     </button>
                                 </form>
 
-                                {/* PRODUITS */}
                                 {loadingProduits ? (
                                     <div className="conso-products-grid">
                                         {[1,2,3,4].map(i => <div key={i} className="conso-skeleton" />)}
@@ -233,17 +233,14 @@ export default function ConsommateurDashboard() {
                                         <Package size={48} color="#d1d5db" />
                                         <p>😔 Aucun produit trouvé</p>
                                         {searchQuery && (
-                                            <button
-                                                className="conso-reset-btn"
-                                                onClick={() => {
-                                                    setSearchQuery('');
-                                                    setLoadingProduits(true);
-                                                    produitService.index()
-                                                        .then(r => setProduits(Array.isArray(r.data) ? r.data : []))
-                                                        .catch(() => setProduits([]))
-                                                        .finally(() => setLoadingProduits(false));
-                                                }}
-                                            >
+                                            <button className="conso-reset-btn" onClick={() => {
+                                                setSearchQuery('');
+                                                setLoadingProduits(true);
+                                                produitService.index()
+                                                    .then(r => setProduits(Array.isArray(r.data) ? r.data : []))
+                                                    .catch(() => setProduits([]))
+                                                    .finally(() => setLoadingProduits(false));
+                                            }}>
                                                 Voir tous les produits
                                             </button>
                                         )}
@@ -253,16 +250,17 @@ export default function ConsommateurDashboard() {
                                         {produits.slice(0, 6).map((p) => (
                                             <div key={p.id} className="conso-product-card">
                                                 <div className="conso-product-img-wrap">
-                                                    {/* ✅ image uploadée uniquement */}
                                                     <ImageProduit src={getImageSrc(p)} alt={p.nom} />
                                                 </div>
                                                 <div className="conso-product-body">
                                                     <div className="conso-product-top">
                                                         <span className="conso-product-name">{p.nom}</span>
-                                                        {p.categorie && (
-                                                            <span className="conso-product-cat">{p.categorie}</span>
-                                                        )}
+                                                        {/* ✅ Badge statut réel */}
+                                                        <StatutBadge statut={p.statut} />
                                                     </div>
+                                                    {p.categorie && (
+                                                        <span className="conso-product-cat">{p.categorie}</span>
+                                                    )}
                                                     <p className="conso-product-marche">📍 {p.marche}</p>
                                                     <p className="conso-product-producteur">
                                                         👨‍🌾 {p.producteur?.prenom} {p.producteur?.nom}
@@ -285,7 +283,6 @@ export default function ConsommateurDashboard() {
                         </div>
                     </div>
 
-                    {/* COLONNE DROITE — COMMANDES */}
                     <div className="conso-col-side">
                         <div className="conso-card">
                             <div className="conso-card-header">
@@ -307,7 +304,7 @@ export default function ConsommateurDashboard() {
                                 ) : (
                                     <div className="conso-commandes-list">
                                         {commandes.slice(0, 5).map((c) => {
-                                            const s = getStatut(c.statut);
+                                            const s = getStatutCommande(c.statut);
                                             return (
                                                 <div key={c.id} className="conso-commande-item">
                                                     <div className="conso-commande-top">
@@ -317,7 +314,6 @@ export default function ConsommateurDashboard() {
                                                         </span>
                                                     </div>
                                                     <p className="conso-commande-qty">{c.quantite} kg</p>
-                                                    {/* ✅ c.montant pas c.montant_total */}
                                                     <p className="conso-commande-prix">
                                                         {getMontant(c).toLocaleString()} FCFA
                                                     </p>

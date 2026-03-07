@@ -7,13 +7,12 @@ use App\Models\Commande;
 use App\Models\Produit;
 use App\Models\AuthLog;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\TransactionController; // ✅ Ajouté
+use App\Http\Controllers\TransactionController;
 
 class CommandeController extends Controller
 {
     /**
      * Passer une commande
-     * Accessible : consommateur, grossiste
      */
     public function store(Request $request)
     {
@@ -24,17 +23,14 @@ class CommandeController extends Controller
 
         $produit = Produit::findOrFail($validated['produit_id']);
 
-        // Vérifier stock disponible
         if ($produit->quantite < $validated['quantite']) {
             return response()->json([
                 'message' => 'Stock insuffisant. Disponible : ' . $produit->quantite
             ], 400);
         }
 
-        // Calcul du montant
         $montant = $produit->prix * $validated['quantite'];
 
-        // Création commande
         $commande = Commande::create([
             'date_commande' => now(),
             'statut'        => 'en_attente',
@@ -44,15 +40,9 @@ class CommandeController extends Controller
             'produit_id'    => $produit->id,
         ]);
 
-        // Réduire le stock
         $produit->decrement('quantite', $validated['quantite']);
 
-        AuthLog::create([
-            'utilisateur_id' => Auth::id(),
-            'action'         => 'create_commande',
-            'status'         => 'success',
-            'ip_address'     => $request->ip(),
-        ]);
+        $this->logAction($request, 'create_commande');
 
         return response()->json([
             'message'  => 'Commande passée avec succès',
@@ -62,37 +52,55 @@ class CommandeController extends Controller
 
     /**
      * Historique des commandes de l'acheteur connecté
-     * Accessible : consommateur, grossiste
+     * ✅ Inclut image et producteur
      */
     public function mesCommandes()
     {
         $commandes = Commande::where('acheteur_id', Auth::id())
-            ->with('produit:id,nom,prix,marche')
+            ->with([
+                'produit' => function ($q) {
+                    $q->with('producteur:id,nom,prenom,telephone,localisation');
+                }
+            ])
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($c) {
+                if ($c->produit) {
+                    // ✅ image_url calculée ici pour le frontend
+                    $c->produit->image_url = $c->produit->image
+                        ? asset('storage/' . $c->produit->image)
+                        : null;
+                }
+                return $c;
+            });
 
         return response()->json($commandes);
     }
 
     /**
      * Détails d'une commande
-     * Accessible : consommateur, grossiste
      */
     public function show($id)
     {
         $commande = Commande::where('acheteur_id', Auth::id())
             ->with([
-                'produit:id,nom,prix,marche',
-                'produit.producteur:id,nom,prenom,email'
+                'produit' => function ($q) {
+                    $q->with('producteur:id,nom,prenom,email,telephone');
+                }
             ])
             ->findOrFail($id);
+
+        if ($commande->produit) {
+            $commande->produit->image_url = $commande->produit->image
+                ? asset('storage/' . $commande->produit->image)
+                : null;
+        }
 
         return response()->json($commande);
     }
 
     /**
      * Annuler une commande (seulement si en_attente)
-     * Accessible : consommateur, grossiste
      */
     public function annuler(Request $request, $id)
     {
@@ -105,17 +113,10 @@ class CommandeController extends Controller
             ], 400);
         }
 
-        // Remettre le stock
         $commande->produit->increment('quantite', $commande->quantite);
-
         $commande->update(['statut' => 'annulee']);
 
-        AuthLog::create([
-            'utilisateur_id' => Auth::id(),
-            'action'         => 'annuler_commande',
-            'status'         => 'success',
-            'ip_address'     => $request->ip(),
-        ]);
+        $this->logAction($request, 'annuler_commande');
 
         return response()->json([
             'message'  => 'Commande annulée avec succès',
@@ -124,8 +125,31 @@ class CommandeController extends Controller
     }
 
     /**
+     * ✅ Supprimer une commande (seulement si annulee ou livree)
+     */
+    public function supprimer(Request $request, $id)
+    {
+        $commande = Commande::where('acheteur_id', Auth::id())
+            ->findOrFail($id);
+
+        if (!in_array($commande->statut, ['annulee', 'livree'])) {
+            return response()->json([
+                'message' => 'Vous ne pouvez supprimer qu\'une commande annulée ou livrée.'
+            ], 400);
+        }
+
+        $commande->delete();
+
+        $this->logAction($request, 'supprimer_commande');
+
+        return response()->json([
+            'message' => 'Commande supprimée avec succès'
+        ]);
+    }
+
+    /**
      * Commandes reçues par le producteur
-     * Accessible : producteur
+     * ✅ Inclut image
      */
     public function commandesRecues()
     {
@@ -133,18 +157,28 @@ class CommandeController extends Controller
                 $query->where('producteur_id', Auth::id());
             })
             ->with([
-                'produit:id,nom,prix',
-                'acheteur:id,nom,prenom,email'
+                'produit' => function ($q) {
+                    $q->select('id', 'nom', 'prix', 'marche', 'image');
+                },
+                'acheteur:id,nom,prenom,email,telephone'
             ])
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($c) {
+                if ($c->produit) {
+                    // ✅ image_url pour le frontend
+                    $c->produit->image_url = $c->produit->image
+                        ? asset('storage/' . $c->produit->image)
+                        : null;
+                }
+                return $c;
+            });
 
         return response()->json($commandes);
     }
 
     /**
      * Valider une commande reçue
-     * Accessible : producteur
      */
     public function valider(Request $request, $id)
     {
@@ -161,15 +195,9 @@ class CommandeController extends Controller
 
         $commande->update(['statut' => 'validee']);
 
-        // ✅ Créer la transaction automatiquement après validation
         TransactionController::creerDepuisCommande($commande->load('produit'));
 
-        AuthLog::create([
-            'utilisateur_id' => Auth::id(),
-            'action'         => 'valider_commande',
-            'status'         => 'success',
-            'ip_address'     => $request->ip(),
-        ]);
+        $this->logAction($request, 'valider_commande');
 
         return response()->json([
             'message'  => 'Commande validée avec succès',
@@ -178,8 +206,7 @@ class CommandeController extends Controller
     }
 
     /**
-     * Marquer une commande comme livrée
-     * Accessible : producteur
+     * Marquer comme livrée
      */
     public function livrer(Request $request, $id)
     {
@@ -196,16 +223,22 @@ class CommandeController extends Controller
 
         $commande->update(['statut' => 'livree']);
 
-        AuthLog::create([
-            'utilisateur_id' => Auth::id(),
-            'action'         => 'livrer_commande',
-            'status'         => 'success',
-            'ip_address'     => $request->ip(),
-        ]);
+        $this->logAction($request, 'livrer_commande');
 
         return response()->json([
             'message'  => 'Commande marquée comme livrée',
             'commande' => $commande
+        ]);
+    }
+
+    // ─── Helper ────────────────────────────────────────────────────────────────
+    private function logAction(Request $request, string $action): void
+    {
+        AuthLog::create([
+            'utilisateur_id' => Auth::id(),
+            'action'         => $action,
+            'status'         => 'success',
+            'ip_address'     => $request->ip(),
         ]);
     }
 }

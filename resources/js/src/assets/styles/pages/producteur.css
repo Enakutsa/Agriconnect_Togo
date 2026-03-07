@@ -487,6 +487,21 @@
     border-radius: 8px;
     animation: shimmer 1.5s infinite;
 }
+.prod-dispo.green { background: #f0fdf4;
+     color: #16a34a; 
+     border: 1px solid #bbf7d0; 
+    }
+
+.prod-dispo.red { background: #fef2f2;
+     color: #dc2626; 
+     border: 1px solid #fecaca; 
+    }
+
+.prod-dispo.grey{
+     background: #f3f4f6; 
+    color: #6b7280; 
+    border: 1px solid #e5e7eb; }
+
 
 @keyframes shimmer {
     0%   { background-position: 200% 0; }

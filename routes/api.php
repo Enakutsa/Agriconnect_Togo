@@ -138,6 +138,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // ✅ PATCH au lieu de POST
         Route::patch('/commandes/{id}/annuler', [CommandeController::class, 'annuler']);
 
+        // ✅ Supprimer une commande (annulée ou livrée)
+        Route::delete('/commandes/{id}', [CommandeController::class, 'supprimer']);
+
         // Transactions
         Route::get('/mes-transactions',         [TransactionController::class, 'mesTransactions']);
     });

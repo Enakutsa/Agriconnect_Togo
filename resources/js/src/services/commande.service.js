@@ -21,6 +21,9 @@ const commandeService = {
 
     // ✅ bonne route /commandes-recues pas /mes-commandes
     commandesRecues: () => api.get('/commandes-recues'),
+
+    // ✅ Supprimer une commande
+    supprimer: (id) => api.delete(`/commandes/${id}`),  
 };
 
 export default commandeService;
