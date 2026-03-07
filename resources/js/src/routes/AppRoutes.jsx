@@ -6,12 +6,13 @@ import Home                  from '../pages/Home';
 import Login                 from '../pages/auth/Login';
 import Register              from '../pages/auth/Register';
 import Otp                   from '../pages/auth/Otp';
-import ForgotPassword        from '../pages/auth/ForgotPassword';   // ✅
-import ResetPassword         from '../pages/auth/ResetPassword';    // ✅
+import ForgotPassword        from '../pages/auth/ForgotPassword';
+import ResetPassword         from '../pages/auth/ResetPassword';
 
 import ProducteurDashboard   from '../pages/producteur/Dashboard';
 import PublishProduct        from '../pages/producteur/PublishProduct';
 import EditProduct           from '../pages/producteur/EditProduct';
+import SalesHistory          from '../pages/producteur/SalesHistory';       // ✅ NEW
 
 import ConsommateurDashboard from '../pages/consommateur/Dashboard';
 import ProductList           from '../pages/consommateur/ProductList';
@@ -20,6 +21,7 @@ import OrderHistory          from '../pages/consommateur/OrderHistory';
 
 import GrossisteDashboard    from '../pages/grossiste/Dashboard';
 import GrossisteOrderHistory from '../pages/grossiste/OrderHistory';
+import GrossisteStats        from '../pages/grossiste/Stats';               // ✅ NEW
 
 import Profile               from '../pages/Profile';
 import NotFound              from '../pages/NotFound';
@@ -35,11 +37,11 @@ export default function AppRoutes() {
             <Route path="/home" element={<Home />} />
 
             {/* ── Auth ── */}
-            <Route path="/login"            element={<Login />} />
-            <Route path="/register"         element={<Register />} />
-            <Route path="/otp"              element={<Otp />} />
-            <Route path="/forgot-password"  element={<ForgotPassword />} />  {/* ✅ */}
-            <Route path="/reset-password"   element={<ResetPassword />} />   {/* ✅ */}
+            <Route path="/login"           element={<Login />} />
+            <Route path="/register"        element={<Register />} />
+            <Route path="/otp"             element={<Otp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password"  element={<ResetPassword />} />
 
             {/* ── Produits publics ── */}
             <Route path="/produits"     element={<ProductList />} />
@@ -65,6 +67,11 @@ export default function AppRoutes() {
                     <EditProduct />
                 </PrivateRoute>
             } />
+            <Route path="/producteur/ventes" element={        // ✅ NEW
+                <PrivateRoute roles={['producteur']}>
+                    <SalesHistory />
+                </PrivateRoute>
+            } />
 
             {/* ── Consommateur ── */}
             <Route path="/consommateur" element={
@@ -87,6 +94,11 @@ export default function AppRoutes() {
             <Route path="/grossiste/commandes" element={
                 <PrivateRoute roles={['grossiste']}>
                     <GrossisteOrderHistory />
+                </PrivateRoute>
+            } />
+            <Route path="/grossiste/stats" element={          // ✅ NEW
+                <PrivateRoute roles={['grossiste']}>
+                    <GrossisteStats />
                 </PrivateRoute>
             } />
 

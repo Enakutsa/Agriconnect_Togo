@@ -25,10 +25,8 @@ class PasswordResetController extends Controller
 
         $email = $request->email;
 
-        // ✅ Supprimer les anciens tokens pour cet email
         DB::table('password_reset_tokens')->where('email', $email)->delete();
 
-        // ✅ Créer un nouveau token
         $token = Str::random(64);
 
         DB::table('password_reset_tokens')->insert([
@@ -37,12 +35,10 @@ class PasswordResetController extends Controller
             'created_at' => Carbon::now(),
         ]);
 
-        // ✅ Lien de reset (frontend React)
         $resetUrl = config('app.frontend_url', 'http://localhost:5173')
             . '/reset-password?token=' . $token
             . '&email=' . urlencode($email);
 
-        // ✅ Envoyer l'email
         Mail::send('emails.reset_password', [
             'resetUrl' => $resetUrl,
             'email'    => $email,
@@ -62,15 +58,14 @@ class PasswordResetController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'token'            => 'required',
-            'email'            => 'required|email|exists:utilisateurs,email',
-            'mot_de_passe'     => 'required|min:6|confirmed',
+            'token'        => 'required',
+            'email'        => 'required|email|exists:utilisateurs,email',
+            'mot_de_passe' => 'required|min:6|confirmed',
         ], [
             'mot_de_passe.confirmed' => 'Les mots de passe ne correspondent pas.',
             'mot_de_passe.min'       => 'Le mot de passe doit contenir au moins 6 caractères.',
         ]);
 
-        // ✅ Vérifier le token
         $record = DB::table('password_reset_tokens')
             ->where('email', $request->email)
             ->first();
@@ -81,7 +76,6 @@ class PasswordResetController extends Controller
             ], 400);
         }
 
-        // ✅ Token expiré après 60 minutes
         if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $request->email)->delete();
             return response()->json([
@@ -89,12 +83,11 @@ class PasswordResetController extends Controller
             ], 400);
         }
 
-        // ✅ Mettre à jour le mot de passe
+        // ✅ mot_de_passe (pas password)
         Utilisateur::where('email', $request->email)->update([
-            'password' => Hash::make($request->mot_de_passe),
+            'mot_de_passe' => Hash::make($request->mot_de_passe),
         ]);
 
-        // ✅ Supprimer le token utilisé
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
         return response()->json([

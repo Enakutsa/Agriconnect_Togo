@@ -10,7 +10,6 @@ import authService     from '../../services/auth.service';
 import { useAuth }     from '../../hooks/useAuth';
 import '../../assets/styles/pages/producteur.css';
 
-/* ─── helpers ─── */
 const getImageSrc = (p) => {
     if (p?.image_url) return p.image_url;
     if (p?.image)     return `http://localhost:8000/storage/${p.image}`;
@@ -46,9 +45,8 @@ const StatutProduit = ({ statut }) => {
     return <span className={`prod-dispo ${s.cls}`}>{s.label}</span>;
 };
 
-/* ─── sous-composant : une commande ─── */
 const CommandeItem = ({ c, validantId, livrantId, onValider, onLivrer }) => {
-    const s      = STATUTS_COMMANDE[c.statut] || STATUTS_COMMANDE.en_attente;
+    const s       = STATUTS_COMMANDE[c.statut] || STATUTS_COMMANDE.en_attente;
     const montant = Number(c.montant ?? 0);
     const role    = c.acheteur?.role ?? '';
 
@@ -67,7 +65,6 @@ const CommandeItem = ({ c, validantId, livrantId, onValider, onLivrer }) => {
                             <span className="prod-acheteur-nom">
                                 {c.acheteur?.prenom} {c.acheteur?.nom}
                             </span>
-                            {/* ✅ badge rôle */}
                             <span className={`prod-role-badge ${role}`}>
                                 {role === 'grossiste' ? '🏢 Grossiste' : '🛒 Consommateur'}
                             </span>
@@ -109,7 +106,6 @@ const CommandeItem = ({ c, validantId, livrantId, onValider, onLivrer }) => {
     );
 };
 
-/* ─── composant principal ─── */
 export default function ProducteurDashboard() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -131,10 +127,7 @@ export default function ProducteurDashboard() {
             .finally(() => setLoadingProduits(false));
 
         commandeService.commandesRecues()
-            .then(r => {
-                const data = Array.isArray(r.data) ? r.data : [];
-                setCommandes(data);
-            })
+            .then(r => setCommandes(Array.isArray(r.data) ? r.data : []))
             .catch(() => setCommandes([]))
             .finally(() => setLoadingCommandes(false));
     }, []);
@@ -176,7 +169,6 @@ export default function ProducteurDashboard() {
         navigate('/login');
     };
 
-    /* ✅ filtrage par rôle — robuste */
     const conso = commandes.filter(c =>
         (c.acheteur?.role ?? '').toLowerCase() === 'consommateur'
     );
@@ -196,11 +188,10 @@ export default function ProducteurDashboard() {
             return sum + (isNaN(m) ? 0 : m);
         }, 0);
 
-    /* ─── TABS config ─── */
     const TABS = [
-        { key: 'all',          label: 'Toutes',         count: commandes.length, icon: null },
-        { key: 'consommateur', label: 'Consommateurs',  count: conso.length,     icon: <Users size={14}/> },
-        { key: 'grossiste',    label: 'Grossistes',     count: gros.length,      icon: <Store size={14}/> },
+        { key: 'all',          label: 'Toutes',        count: commandes.length, icon: null },
+        { key: 'consommateur', label: 'Consommateurs', count: conso.length,     icon: <Users size={14}/> },
+        { key: 'grossiste',    label: 'Grossistes',    count: gros.length,      icon: <Store size={14}/> },
     ];
 
     return (
@@ -216,11 +207,15 @@ export default function ProducteurDashboard() {
                             <p className="prod-logo-sub">Togo</p>
                         </div>
                     </Link>
+
+                    {/* ✅ Nav avec lien Historique ventes */}
                     <nav className="prod-nav">
                         <Link to="/producteur"         className="prod-nav-link active">Tableau de bord</Link>
                         <Link to="/producteur/publier" className="prod-nav-link">Publier un produit</Link>
+                        <Link to="/producteur/ventes"  className="prod-nav-link">Historique ventes</Link>
                         <Link to="/profil"             className="prod-nav-link">Profil</Link>
                     </nav>
+
                     <div className="prod-header-actions">
                         <span className="prod-user-name">👨‍🌾 {user?.prenom} {user?.nom}</span>
                         <button onClick={handleLogout} className="prod-logout-btn">
@@ -231,10 +226,13 @@ export default function ProducteurDashboard() {
                         {menuOpen ? <X size={24}/> : <Menu size={24}/>}
                     </button>
                 </div>
+
+                {/* ✅ Mobile menu avec lien Historique ventes */}
                 {menuOpen && (
                     <div className="prod-mobile-menu">
                         <Link to="/producteur">Tableau de bord</Link>
                         <Link to="/producteur/publier">Publier un produit</Link>
+                        <Link to="/producteur/ventes">Historique ventes</Link>
                         <Link to="/profil">Profil</Link>
                         <button onClick={handleLogout}>Déconnexion</button>
                     </div>
@@ -254,14 +252,18 @@ export default function ProducteurDashboard() {
                             <p className="prod-stat-label">Produits publiés</p>
                             <p className="prod-stat-value">{loadingProduits ? '...' : produits.length}</p>
                         </div>
-                        <div className="prod-stat-icon" style={{background:'#eff6ff',color:'#2563eb'}}><Package size={24}/></div>
+                        <div className="prod-stat-icon" style={{background:'#eff6ff',color:'#2563eb'}}>
+                            <Package size={24}/>
+                        </div>
                     </div>
                     <div className="prod-stat-card">
                         <div>
                             <p className="prod-stat-label">Commandes reçues</p>
                             <p className="prod-stat-value">{loadingCommandes ? '...' : commandes.length}</p>
                         </div>
-                        <div className="prod-stat-icon" style={{background:'#f0fdf4',color:'#16a34a'}}><ShoppingBag size={24}/></div>
+                        <div className="prod-stat-icon" style={{background:'#f0fdf4',color:'#16a34a'}}>
+                            <ShoppingBag size={24}/>
+                        </div>
                     </div>
                     <div className="prod-stat-card">
                         <div>
@@ -270,7 +272,9 @@ export default function ProducteurDashboard() {
                                 {loadingCommandes ? '...' : `${revenuTotal.toLocaleString()} FCFA`}
                             </p>
                         </div>
-                        <div className="prod-stat-icon" style={{background:'#faf5ff',color:'#9333ea'}}><TrendingUp size={24}/></div>
+                        <div className="prod-stat-icon" style={{background:'#faf5ff',color:'#9333ea'}}>
+                            <TrendingUp size={24}/>
+                        </div>
                     </div>
                 </div>
 
@@ -304,8 +308,11 @@ export default function ProducteurDashboard() {
                                         <table className="prod-table">
                                             <thead>
                                                 <tr>
-                                                    <th>Produit</th><th>Prix</th>
-                                                    <th>Quantité</th><th>Statut</th><th>Actions</th>
+                                                    <th>Produit</th>
+                                                    <th>Prix</th>
+                                                    <th>Quantité</th>
+                                                    <th>Statut</th>
+                                                    <th>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -313,21 +320,38 @@ export default function ProducteurDashboard() {
                                                     <tr key={p.id}>
                                                         <td>
                                                             <div className="prod-table-produit">
-                                                                <ImageProduit src={getImageSrc(p)} alt={p.nom} className="prod-table-img"/>
+                                                                <ImageProduit
+                                                                    src={getImageSrc(p)}
+                                                                    alt={p.nom}
+                                                                    className="prod-table-img"
+                                                                />
                                                                 <div>
                                                                     <p className="prod-table-nom">{p.nom}</p>
                                                                     <p className="prod-table-marche">📍 {p.marche}</p>
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="prod-table-prix">{Number(p.prix).toLocaleString()} FCFA</td>
+                                                        <td className="prod-table-prix">
+                                                            {Number(p.prix).toLocaleString()} FCFA
+                                                        </td>
                                                         <td>{p.quantite} kg</td>
                                                         <td><StatutProduit statut={p.statut}/></td>
                                                         <td>
                                                             <div className="prod-table-actions">
-                                                                <Link to={`/produits/${p.id}`} className="prod-action-btn" title="Voir"><Eye size={15}/></Link>
-                                                                <Link to={`/producteur/produit/${p.id}/modifier`} className="prod-action-btn" title="Modifier"><Edit size={15}/></Link>
-                                                                <button onClick={() => handleSupprimer(p.id)} disabled={supprimantId===p.id} className="prod-action-btn red" title="Supprimer">
+                                                                <Link to={`/produits/${p.id}`}
+                                                                    className="prod-action-btn" title="Voir">
+                                                                    <Eye size={15}/>
+                                                                </Link>
+                                                                <Link to={`/producteur/produit/${p.id}/modifier`}
+                                                                    className="prod-action-btn" title="Modifier">
+                                                                    <Edit size={15}/>
+                                                                </Link>
+                                                                <button
+                                                                    onClick={() => handleSupprimer(p.id)}
+                                                                    disabled={supprimantId === p.id}
+                                                                    className="prod-action-btn red"
+                                                                    title="Supprimer"
+                                                                >
                                                                     <Trash2 size={15}/>
                                                                 </button>
                                                             </div>
@@ -341,16 +365,16 @@ export default function ProducteurDashboard() {
                             </div>
                         </div>
 
-                        {/* ✅ COMMANDES REÇUES */}
+                        {/* COMMANDES REÇUES */}
                         <div className="prod-card">
                             <div className="prod-card-header">
                                 <h2>Commandes reçues</h2>
                                 <span className="prod-commandes-count">
-                                    {commandes.filter(c => c.statut==='en_attente').length} en attente
+                                    {commandes.filter(c => c.statut === 'en_attente').length} en attente
                                 </span>
                             </div>
 
-                            {/* ✅ ONGLETS RÔLE */}
+                            {/* ONGLETS */}
                             <div className="prod-tabs-bar">
                                 {TABS.map(t => (
                                     <button
@@ -375,7 +399,13 @@ export default function ProducteurDashboard() {
                                 ) : commandesAffichees.length === 0 ? (
                                     <div className="prod-empty" style={{padding:'32px 0'}}>
                                         <ShoppingBag size={44} color="#d1d5db"/>
-                                        <p>Aucune commande{tabCommandes !== 'all' ? ` de ${tabCommandes === 'consommateur' ? 'consommateur' : 'grossiste'}` : ''} pour le moment</p>
+                                        <p>
+                                            Aucune commande
+                                            {tabCommandes !== 'all'
+                                                ? ` de ${tabCommandes === 'consommateur' ? 'consommateur' : 'grossiste'}`
+                                                : ''
+                                            } pour le moment
+                                        </p>
                                     </div>
                                 ) : (
                                     <div className="prod-commandes-list">
@@ -398,18 +428,27 @@ export default function ProducteurDashboard() {
                     {/* ── COL DROITE ── */}
                     <div className="prod-col-side">
 
+                        {/* ACTIONS RAPIDES */}
                         <div className="prod-card">
                             <div className="prod-card-header"><h2>Actions rapides</h2></div>
                             <div className="prod-card-body">
                                 <div className="prod-actions-list">
                                     <Link to="/producteur/publier" className="prod-quick-action">
-                                        <Plus size={18} color="#16a34a"/><span>Publier un nouveau produit</span>
+                                        <Plus size={18} color="#16a34a"/>
+                                        <span>Publier un nouveau produit</span>
+                                    </Link>
+                                    {/* ✅ NEW */}
+                                    <Link to="/producteur/ventes" className="prod-quick-action">
+                                        <TrendingUp size={18} color="#d97706"/>
+                                        <span>Voir l'historique des ventes</span>
                                     </Link>
                                     <Link to="/produits" className="prod-quick-action">
-                                        <Eye size={18} color="#2563eb"/><span>Voir les prix du marché</span>
+                                        <Eye size={18} color="#2563eb"/>
+                                        <span>Voir les prix du marché</span>
                                     </Link>
                                     <Link to="/profil" className="prod-quick-action">
-                                        <Edit size={18} color="#9333ea"/><span>Modifier mon profil</span>
+                                        <Edit size={18} color="#9333ea"/>
+                                        <span>Modifier mon profil</span>
                                     </Link>
                                 </div>
                             </div>
@@ -423,21 +462,25 @@ export default function ProducteurDashboard() {
                                     {Object.entries(STATUTS_COMMANDE).map(([key, val]) => (
                                         <div key={key} className="prod-resume-item">
                                             <span className="prod-resume-label">{val.text}</span>
-                                            <span className="prod-resume-count" style={{color:val.color,background:val.bg}}>
-                                                {commandes.filter(c=>c.statut===key).length}
+                                            <span className="prod-resume-count"
+                                                style={{color: val.color, background: val.bg}}>
+                                                {commandes.filter(c => c.statut === key).length}
                                             </span>
                                         </div>
                                     ))}
                                 </div>
-                                {/* Répartition acheteurs */}
                                 <div className="prod-repartition">
                                     <p className="prod-repartition-titre">Par type d'acheteur</p>
                                     <div className="prod-repartition-row">
-                                        <span className="prod-role-badge consommateur"><Users size={11}/> Consommateurs</span>
+                                        <span className="prod-role-badge consommateur">
+                                            <Users size={11}/> Consommateurs
+                                        </span>
                                         <strong>{conso.length}</strong>
                                     </div>
                                     <div className="prod-repartition-row">
-                                        <span className="prod-role-badge grossiste"><Store size={11}/> Grossistes</span>
+                                        <span className="prod-role-badge grossiste">
+                                            <Store size={11}/> Grossistes
+                                        </span>
                                         <strong>{gros.length}</strong>
                                     </div>
                                 </div>
@@ -456,8 +499,9 @@ export default function ProducteurDashboard() {
                                     ].map(s => (
                                         <div key={s.key} className="prod-resume-item">
                                             <span className="prod-resume-label">{s.label}</span>
-                                            <span className="prod-resume-count" style={{color:s.color,background:s.bg}}>
-                                                {produits.filter(p=>p.statut===s.key).length}
+                                            <span className="prod-resume-count"
+                                                style={{color: s.color, background: s.bg}}>
+                                                {produits.filter(p => p.statut === s.key).length}
                                             </span>
                                         </div>
                                     ))}
@@ -471,12 +515,15 @@ export default function ProducteurDashboard() {
                                 <div className="prod-card-body">
                                     <h3 className="prod-warning-title">⚠️ Stock faible</h3>
                                     <div className="prod-warning-list">
-                                        {produits.filter(p => p.quantite < 10 && p.quantite > 0).map(p => (
-                                            <div key={p.id} className="prod-warning-item">
-                                                <span>{p.nom}</span>
-                                                <span className="prod-warning-qty">{p.quantite} kg</span>
-                                            </div>
-                                        ))}
+                                        {produits
+                                            .filter(p => p.quantite < 10 && p.quantite > 0)
+                                            .map(p => (
+                                                <div key={p.id} className="prod-warning-item">
+                                                    <span>{p.nom}</span>
+                                                    <span className="prod-warning-qty">{p.quantite} kg</span>
+                                                </div>
+                                            ))
+                                        }
                                     </div>
                                 </div>
                             </div>

@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Package, TrendingUp, ShoppingCart, LogOut, Menu, X, Clock, CheckCircle } from 'lucide-react';
-import produitService from '../../services/produit.service';
+import {
+    Package, TrendingUp, ShoppingCart,
+    LogOut, Menu, X, Clock, CheckCircle
+} from 'lucide-react';
+import produitService  from '../../services/produit.service';
 import commandeService from '../../services/commande.service';
-import authService from '../../services/auth.service';
-import { useAuth } from '../../hooks/useAuth';
+import authService     from '../../services/auth.service';
+import { useAuth }     from '../../hooks/useAuth';
 import '../../assets/styles/pages/grossiste.css';
 
 const getImageSrc = (p) => {
@@ -43,11 +46,9 @@ export default function GrossisteDashboard() {
     const [menuOpen,         setMenuOpen]         = useState(false);
 
     useEffect(() => {
-        // ✅ Produits disponibles en grande quantité (>= 50 kg)
         produitService.index()
             .then(res => {
                 const data = Array.isArray(res.data) ? res.data : [];
-                // Filtre produits disponibles avec stock >= 50 kg
                 setProduits(data.filter(p => p.statut === 'disponible' && p.quantite >= 50));
             })
             .catch(() => setProduits([]))
@@ -65,7 +66,6 @@ export default function GrossisteDashboard() {
         navigate('/login');
     };
 
-    // ✅ Calculs stats
     const montantTotal = commandes
         .filter(c => c.statut !== 'annulee')
         .reduce((sum, c) => {
@@ -91,11 +91,13 @@ export default function GrossisteDashboard() {
                         </div>
                     </Link>
 
+                    {/* ✅ Nav avec Stats & Planifier */}
                     <nav className="gros-nav">
-                        <Link to="/grossiste"          className="gros-nav-link active">Tableau de bord</Link>
-                        <Link to="/produits"           className="gros-nav-link">Catalogue</Link>
+                        <Link to="/grossiste"           className="gros-nav-link active">Tableau de bord</Link>
+                        <Link to="/produits"            className="gros-nav-link">Catalogue</Link>
                         <Link to="/grossiste/commandes" className="gros-nav-link">Mes commandes</Link>
-                        <Link to="/profil"             className="gros-nav-link">Profil</Link>
+                        <Link to="/grossiste/stats"     className="gros-nav-link">Stats & Planifier</Link>
+                        <Link to="/profil"              className="gros-nav-link">Profil</Link>
                     </nav>
 
                     <div className="gros-header-actions">
@@ -110,11 +112,13 @@ export default function GrossisteDashboard() {
                     </button>
                 </div>
 
+                {/* ✅ Mobile menu avec Stats & Planifier */}
                 {menuOpen && (
                     <div className="gros-mobile-menu">
                         <Link to="/grossiste">Tableau de bord</Link>
                         <Link to="/produits">Catalogue</Link>
                         <Link to="/grossiste/commandes">Mes commandes</Link>
+                        <Link to="/grossiste/stats">Stats & Planifier</Link>
                         <Link to="/profil">Profil</Link>
                         <button onClick={handleLogout}>Déconnexion</button>
                     </div>
@@ -123,7 +127,6 @@ export default function GrossisteDashboard() {
 
             <main className="gros-main">
 
-                {/* TITRE */}
                 <div className="gros-page-title">
                     <h1>Tableau de bord Grossiste</h1>
                     <p>Bienvenue <strong>{user?.prenom}</strong> ! Gérez vos approvisionnements en grande quantité.</p>
@@ -213,7 +216,7 @@ export default function GrossisteDashboard() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {produits.slice(0, 8).map((p) => (
+                                                {produits.slice(0, 8).map(p => (
                                                     <tr key={p.id}>
                                                         <td>
                                                             <div className="gros-table-produit">
@@ -253,7 +256,7 @@ export default function GrossisteDashboard() {
                             </div>
                         </div>
 
-                        {/* COMMANDES RECENTES */}
+                        {/* COMMANDES RÉCENTES */}
                         <div className="gros-card">
                             <div className="gros-card-header">
                                 <h2>Mes commandes récentes</h2>
@@ -285,8 +288,8 @@ export default function GrossisteDashboard() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {commandes.slice(0, 6).map((c) => {
-                                                    const s = STATUTS[c.statut] || STATUTS.en_attente;
+                                                {commandes.slice(0, 6).map(c => {
+                                                    const s       = STATUTS[c.statut] || STATUTS.en_attente;
                                                     const montant = Number(c.montant ?? 0);
                                                     return (
                                                         <tr key={c.id}>
@@ -299,7 +302,8 @@ export default function GrossisteDashboard() {
                                                                 {new Date(c.created_at).toLocaleDateString('fr-FR')}
                                                             </td>
                                                             <td>
-                                                                <span className="gros-badge" style={{color: s.color, background: s.bg}}>
+                                                                <span className="gros-badge"
+                                                                    style={{color: s.color, background: s.bg}}>
                                                                     {s.text}
                                                                 </span>
                                                             </td>
@@ -327,7 +331,8 @@ export default function GrossisteDashboard() {
                                     {Object.entries(STATUTS).map(([key, val]) => (
                                         <div key={key} className="gros-resume-item">
                                             <span className="gros-resume-label">{val.text}</span>
-                                            <span className="gros-resume-count" style={{color: val.color, background: val.bg}}>
+                                            <span className="gros-resume-count"
+                                                style={{color: val.color, background: val.bg}}>
                                                 {commandes.filter(c => c.statut === key).length}
                                             </span>
                                         </div>
@@ -336,7 +341,7 @@ export default function GrossisteDashboard() {
                             </div>
                         </div>
 
-                        {/* ACTIONS RAPIDES */}
+                        {/* ✅ ACTIONS RAPIDES avec Stats & Planifier */}
                         <div className="gros-card">
                             <div className="gros-card-header">
                                 <h2>Actions rapides</h2>
@@ -351,6 +356,11 @@ export default function GrossisteDashboard() {
                                         <ShoppingCart size={18} color="#2563eb" />
                                         <span>Voir mes commandes</span>
                                     </Link>
+                                    {/* ✅ NEW */}
+                                    <Link to="/grossiste/stats" className="gros-quick-action">
+                                        <TrendingUp size={18} color="#d97706" />
+                                        <span>Stats & Planifier un achat</span>
+                                    </Link>
                                     <Link to="/profil" className="gros-quick-action">
                                         <CheckCircle size={18} color="#9333ea" />
                                         <span>Modifier mon profil</span>
@@ -359,7 +369,7 @@ export default function GrossisteDashboard() {
                             </div>
                         </div>
 
-                        {/* OPPORTUNITÉS */}
+                        {/* GRANDS STOCKS */}
                         <div className="gros-card">
                             <div className="gros-card-header">
                                 <h2>Grands stocks disponibles</h2>
@@ -375,7 +385,7 @@ export default function GrossisteDashboard() {
                                     </p>
                                 ) : (
                                     <div className="gros-opportunites">
-                                        {produits.slice(0, 4).map((p) => (
+                                        {produits.slice(0, 4).map(p => (
                                             <div key={p.id} className="gros-opportunite-item">
                                                 <div className="gros-opportunite-info">
                                                     <p className="gros-opportunite-nom">{p.nom}</p>

@@ -10,9 +10,6 @@ use Illuminate\Support\Facades\Storage;
 
 class ProduitController extends Controller
 {
-    /**
-     * Liste de tous les produits disponibles
-     */
     public function index()
     {
         $produits = Produit::with('producteur:id,nom,prenom,email,telephone,localisation')
@@ -23,9 +20,6 @@ class ProduitController extends Controller
         return response()->json($produits);
     }
 
-    /**
-     * Détails d'un produit
-     */
     public function show($id)
     {
         $produit = Produit::with('producteur:id,nom,prenom,email,telephone,localisation')
@@ -34,9 +28,6 @@ class ProduitController extends Controller
         return response()->json($this->appendImageUrl($produit));
     }
 
-    /**
-     * Mes produits (producteur connecté)
-     */
     public function mesProduits()
     {
         $produits = Produit::where('producteur_id', Auth::id())
@@ -47,9 +38,6 @@ class ProduitController extends Controller
         return response()->json($produits);
     }
 
-    /**
-     * Créer un produit
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -89,9 +77,6 @@ class ProduitController extends Controller
         ], 201);
     }
 
-    /**
-     * Modifier un produit
-     */
     public function update(Request $request, $id)
     {
         $produit = Produit::findOrFail($id);
@@ -129,9 +114,6 @@ class ProduitController extends Controller
         ]);
     }
 
-    /**
-     * Mettre à jour le stock uniquement
-     */
     public function updateStock(Request $request, $id)
     {
         $produit = Produit::findOrFail($id);
@@ -157,9 +139,6 @@ class ProduitController extends Controller
         ]);
     }
 
-    /**
-     * Supprimer un produit
-     */
     public function destroy(Request $request, $id)
     {
         $produit = Produit::findOrFail($id);
@@ -179,9 +158,6 @@ class ProduitController extends Controller
         return response()->json(['message' => 'Produit supprimé avec succès']);
     }
 
-    /**
-     * Suivi des ventes par produit
-     */
     public function suiviVentes($id)
     {
         $produit = Produit::with([
@@ -208,7 +184,7 @@ class ProduitController extends Controller
     }
 
     /**
-     * Rechercher un produit par nom, catégorie, marché ou producteur
+     * ✅ CORRIGÉ — retourne toujours 200, jamais 404
      */
     public function rechercher(Request $request)
     {
@@ -231,17 +207,9 @@ class ProduitController extends Controller
             ->get()
             ->map(fn($p) => $this->appendImageUrl($p));
 
-        if ($produits->isEmpty()) {
-            return response()->json(['message' => 'Aucun produit trouvé pour : ' . $query], 404);
-        }
-
-        return response()->json([
-            'message'  => $produits->count() . ' produit(s) trouvé(s)',
-            'produits' => $produits,
-        ]);
+        // ✅ Toujours 200 — tableau vide si aucun résultat
+        return response()->json($produits);
     }
-
-    // ─── Helpers privés ────────────────────────────────────────────────────────
 
     private function appendImageUrl(Produit $produit): Produit
     {

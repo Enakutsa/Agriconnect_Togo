@@ -11,15 +11,15 @@ export default function ResetPassword() {
     const token = searchParams.get('token') || '';
     const email = searchParams.get('email') || '';
 
-    const [formData,      setFormData]      = useState({
-        mot_de_passe:             '',
+    const [formData, setFormData] = useState({
+        mot_de_passe:              '',
         mot_de_passe_confirmation: '',
     });
-    const [showPass,   setShowPass]   = useState(false);
-    const [showPass2,  setShowPass2]  = useState(false);
-    const [loading,    setLoading]    = useState(false);
-    const [error,      setError]      = useState('');
-    const [success,    setSuccess]    = useState(false);
+    const [showPass,  setShowPass]  = useState(false);
+    const [showPass2, setShowPass2] = useState(false);
+    const [loading,   setLoading]   = useState(false);
+    const [error,     setError]     = useState('');
+    const [success,   setSuccess]   = useState(false);
 
     // ✅ Vérification token présent
     if (!token || !email) {
@@ -47,14 +47,16 @@ export default function ResetPassword() {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    // Validation force mot de passe
     const mdp = formData.mot_de_passe;
+
+    // ✅ Sans majuscule obligatoire
     const rules = [
-        { ok: mdp.length >= 6,            label: 'Au moins 6 caractères' },
-        { ok: /[A-Z]/.test(mdp),          label: 'Une majuscule' },
-        { ok: /[0-9]/.test(mdp),          label: 'Un chiffre' },
+        { ok: mdp.length >= 6,
+          label: 'Au moins 6 caractères' },
+        { ok: /[0-9]/.test(mdp),
+          label: 'Au moins un chiffre' },
         { ok: mdp === formData.mot_de_passe_confirmation && mdp !== '',
-                                           label: 'Mots de passe identiques' },
+          label: 'Mots de passe identiques' },
     ];
 
     const handleSubmit = async (e) => {
@@ -75,7 +77,6 @@ export default function ResetPassword() {
                 mot_de_passe_confirmation: formData.mot_de_passe_confirmation,
             });
             setSuccess(true);
-            // ✅ Redirection auto après 3s
             setTimeout(() => navigate('/login'), 3000);
         } catch (err) {
             setError(err.response?.data?.message || 'Erreur lors de la réinitialisation.');
@@ -167,8 +168,8 @@ export default function ResetPassword() {
                                 {rules.map((r, i) => (
                                     <div key={i} className={`reset-rule ${r.ok ? 'ok' : ''}`}>
                                         {r.ok
-                                            ? <CheckCircle size={13} color="#16a34a"/>
-                                            : <XCircle    size={13} color="#d1d5db"/>
+                                            ? <CheckCircle size={13} color="#16a34a" />
+                                            : <XCircle    size={13} color="#d1d5db" />
                                         }
                                         <span>{r.label}</span>
                                     </div>
@@ -176,8 +177,11 @@ export default function ResetPassword() {
                             </div>
                         )}
 
-                        <button type="submit" className="btn-submit"
-                            disabled={loading || !rules.every(r => r.ok)}>
+                        <button
+                            type="submit"
+                            className="btn-submit"
+                            disabled={loading || !rules.every(r => r.ok)}
+                        >
                             {loading ? 'Réinitialisation...' : 'Confirmer le nouveau mot de passe'}
                         </button>
 
