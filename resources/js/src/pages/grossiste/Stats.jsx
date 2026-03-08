@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft, Package, TrendingUp, ShoppingCart,
-    LogOut, Menu, X, Calendar, CheckCircle, Clock
+    LogOut, Menu, X, Calendar, CheckCircle, Clock, CreditCard
 } from 'lucide-react';
-import commandeService     from '../../services/commande.service';
-import transactionService  from '../../services/transaction.service';
-import produitService      from '../../services/produit.service';
-import authService         from '../../services/auth.service';
-import { useAuth }         from '../../hooks/useAuth';
+import commandeService    from '../../services/commande.service';
+import transactionService from '../../services/transaction.service';
+import produitService     from '../../services/produit.service';
+import paiementService    from '../../services/paiement.service';
+import authService        from '../../services/auth.service';
+import { useAuth }        from '../../hooks/useAuth';
 import '../../assets/styles/pages/grossiste-stats.css';
 
 const STATUTS = {
@@ -35,11 +36,25 @@ export default function GrossisteStats() {
     const [loadingTx,    setLoadingTx]    = useState(true);
     const [activeTab,    setActiveTab]    = useState('historique');
     const [menuOpen,     setMenuOpen]     = useState(false);
+    const [payantId,     setPayantId]     = useState(null);
 
     const [planForm,    setPlanForm]    = useState({ produit: '', quantite: '', budget: '' });
     const [planResults, setPlanResults] = useState([]);
     const [planLoading, setPlanLoading] = useState(false);
     const [planDone,    setPlanDone]    = useState(false);
+
+    // ✅ Charger le script FedaPay
+    useEffect(() => {
+        const script = document.createElement('script');
+        script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+        script.async = true;
+        document.body.appendChild(script);
+        return () => {
+            if (document.body.contains(script)) {
+                document.body.removeChild(script);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         commandeService.mesCommandes()
@@ -57,6 +72,48 @@ export default function GrossisteStats() {
         try { await authService.logout(); } catch {}
         logout();
         navigate('/login');
+    };
+
+    // ✅ Payer une commande via FedaPay
+    const handlePayer = async (commande) => {
+        setPayantId(commande.id);
+        try {
+            const res = await paiementService.initier(commande.id);
+            const { token, public_key } = res.data;
+
+            window.FedaPay.init({
+                public_key,
+                transaction: { token },
+                onComplete: async (transaction) => {
+                    if (transaction.reason === 'CHECKOUT COMPLETE') {
+                        try {
+                            const verif = await paiementService.verifier(commande.id);
+                            if (verif.data.statut === 'validee') {
+                                setCommandes(prev =>
+                                    prev.map(c =>
+                                        c.id === commande.id
+                                            ? { ...c, statut: 'validee' }
+                                            : c
+                                    )
+                                );
+                                alert('✅ Paiement effectué avec succès !');
+                            } else {
+                                alert('⏳ Paiement en cours de traitement...');
+                            }
+                        } catch {
+                            alert('⏳ Paiement reçu, vérification en cours...');
+                        }
+                    } else {
+                        alert('❌ Paiement annulé ou échoué.');
+                    }
+                    setPayantId(null);
+                },
+            }).open();
+
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur lors de l\'initiation du paiement.');
+            setPayantId(null);
+        }
     };
 
     const cmdLivrees  = commandes.filter(c => c.statut === 'livree');
@@ -81,7 +138,6 @@ export default function GrossisteStats() {
         .sort((a, b) => b.montant - a.montant)
         .slice(0, 5);
 
-    // ✅ CORRIGÉ — gère tableau direct + wrapper {produits:[]}
     const handlePlanifier = async (e) => {
         e.preventDefault();
         const q = planForm.produit.trim();
@@ -92,23 +148,17 @@ export default function GrossisteStats() {
 
         try {
             const res = await produitService.rechercher(q);
-
-            // ✅ Gère tous les formats de réponse
             let data = [];
             if (Array.isArray(res.data))               data = res.data;
             else if (Array.isArray(res.data?.produits)) data = res.data.produits;
             else if (Array.isArray(res.data?.data))     data = res.data.data;
 
-            // ✅ Exclure uniquement les épuisés
             data = data.filter(p => p.statut !== 'epuise');
 
-            // ✅ Filtre quantité seulement si renseigné
             if (planForm.quantite) {
                 const qte = Number(planForm.quantite);
                 data = data.filter(p => p.quantite >= qte);
             }
-
-            // ✅ Filtre budget seulement si renseigné
             if (planForm.budget) {
                 const budget   = Number(planForm.budget);
                 const quantite = Number(planForm.quantite) || 1;
@@ -271,6 +321,7 @@ export default function GrossisteStats() {
                                                         <th>Montant</th>
                                                         <th>Date</th>
                                                         <th>Statut</th>
+                                                        <th>Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -294,6 +345,19 @@ export default function GrossisteStats() {
                                                                         style={{color: s.color, background: s.bg}}>
                                                                         {s.text}
                                                                     </span>
+                                                                </td>
+                                                                {/* ✅ Bouton Payer */}
+                                                                <td>
+                                                                    {c.statut === 'en_attente' && (
+                                                                        <button
+                                                                            onClick={() => handlePayer(c)}
+                                                                            disabled={payantId === c.id}
+                                                                            className="gs-btn-payer"
+                                                                        >
+                                                                            <CreditCard size={13} />
+                                                                            {payantId === c.id ? '...' : 'Payer'}
+                                                                        </button>
+                                                                    )}
                                                                 </td>
                                                             </tr>
                                                         );
@@ -441,7 +505,6 @@ export default function GrossisteStats() {
                                     </button>
                                 </form>
 
-                                {/* RÉSULTATS */}
                                 {planDone && (
                                     <div className="gs-plan-results">
                                         <p className="gs-plan-results-title">

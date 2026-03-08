@@ -20,14 +20,16 @@ use App\Http\Controllers\PasswordResetController;
 Route::post('/register',   [AuthController::class, 'register']);
 Route::post('/login',      [AuthController::class, 'login']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
-// ✅ Mot de passe oublié (routes publiques, pas besoin d'auth)
+
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
 Route::post('/reset-password',  [PasswordResetController::class, 'resetPassword']);
 
-// ✅ Produits publics — tout le monde peut voir les produits
 Route::get('/produits',            [ProduitController::class, 'index']);
 Route::get('/produits/rechercher', [ProduitController::class, 'rechercher']);
 Route::get('/produits/{id}',       [ProduitController::class, 'show']);
+
+// ✅ FedaPay webhook — PUBLIC (FedaPay appelle cette URL directement)
+Route::post('/paiement/webhook', [TransactionController::class, 'webhook']);
 
 
 /**
@@ -64,9 +66,13 @@ Route::middleware('auth:sanctum')->group(function () {
      * NOTIFICATIONS (tous les rôles)
      * --------------------------
      */
-    Route::get('/notifications',             [NotificationController::class, 'index']);
-    Route::put('/notifications/{id}/lire',   [NotificationController::class, 'markAsRead']);
-    Route::put('/notifications/lire-tout',   [NotificationController::class, 'markAllAsRead']);
+    Route::get('/notifications',           [NotificationController::class, 'index']);
+    Route::put('/notifications/{id}/lire', [NotificationController::class, 'markAsRead']);
+    Route::put('/notifications/lire-tout', [NotificationController::class, 'markAllAsRead']);
+
+    // ✅ FedaPay — protégé (l'acheteur doit être connecté)
+    Route::post('/paiement/initier/{commande_id}', [TransactionController::class, 'initierPaiement']);
+    Route::get('/paiement/verifier/{commande_id}', [TransactionController::class, 'verifierPaiement']);
 
 
     /**
@@ -99,31 +105,15 @@ Route::middleware('auth:sanctum')->group(function () {
      * =============================================
      */
     Route::middleware('role:producteur')->group(function () {
-
-        // Mes produits
-        Route::get('/mes-produits',           [ProduitController::class, 'mesProduits']);
-
-        // ✅ Créer un produit (FormData avec image)
-        Route::post('/produits',              [ProduitController::class, 'store']);
-
-        // ✅ Modifier : POST avec _method=PUT pour supporter FormData
-        Route::post('/produits/{id}',         [ProduitController::class, 'update']);
-
-        // Supprimer
-        Route::delete('/produits/{id}',       [ProduitController::class, 'destroy']);
-
-        // ✅ Stock : PATCH
-        Route::patch('/produits/{id}/stock',  [ProduitController::class, 'updateStock']);
-
-        // Suivi ventes
-        Route::get('/produits/{id}/ventes',   [ProduitController::class, 'suiviVentes']);
-
-        // ✅ Route dédiée commandes reçues (évite conflit avec /mes-commandes consommateur)
-        Route::get('/commandes-recues',              [CommandeController::class, 'commandesRecues']);
-
-        // ✅ PATCH au lieu de POST
-        Route::patch('/commandes/{id}/valider',      [CommandeController::class, 'valider']);
-        Route::patch('/commandes/{id}/livrer',       [CommandeController::class, 'livrer']);
+        Route::get('/mes-produits',          [ProduitController::class, 'mesProduits']);
+        Route::post('/produits',             [ProduitController::class, 'store']);
+        Route::post('/produits/{id}',        [ProduitController::class, 'update']);
+        Route::delete('/produits/{id}',      [ProduitController::class, 'destroy']);
+        Route::patch('/produits/{id}/stock', [ProduitController::class, 'updateStock']);
+        Route::get('/produits/{id}/ventes',  [ProduitController::class, 'suiviVentes']);
+        Route::get('/commandes-recues',            [CommandeController::class, 'commandesRecues']);
+        Route::patch('/commandes/{id}/valider',    [CommandeController::class, 'valider']);
+        Route::patch('/commandes/{id}/livrer',     [CommandeController::class, 'livrer']);
     });
 
 
@@ -133,19 +123,11 @@ Route::middleware('auth:sanctum')->group(function () {
      * =============================================
      */
     Route::middleware('role:consommateur,grossiste')->group(function () {
-
-        // Commandes
         Route::post('/commandes',               [CommandeController::class, 'store']);
         Route::get('/mes-commandes',            [CommandeController::class, 'mesCommandes']);
         Route::get('/commandes/{id}',           [CommandeController::class, 'show']);
-
-        // ✅ PATCH au lieu de POST
         Route::patch('/commandes/{id}/annuler', [CommandeController::class, 'annuler']);
-
-        // ✅ Supprimer une commande (annulée ou livrée)
-        Route::delete('/commandes/{id}', [CommandeController::class, 'supprimer']);
-
-        // Transactions
+        Route::delete('/commandes/{id}',        [CommandeController::class, 'supprimer']);
         Route::get('/mes-transactions',         [TransactionController::class, 'mesTransactions']);
     });
 

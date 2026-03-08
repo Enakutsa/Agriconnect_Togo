@@ -1,25 +1,23 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Package, Calendar, DollarSign, LogOut, Menu, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, Package, Calendar, DollarSign, LogOut, Menu, X, Trash2, CreditCard } from 'lucide-react';
 import commandeService from '../../services/commande.service';
+import paiementService from '../../services/paiement.service';
 import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/orderhistory.css';
 
-// ✅ image uploadée uniquement — pas de fallback Unsplash
 const getImageSrc = (c) => {
     if (c.produit?.image_url) return c.produit.image_url;
     if (c.produit?.image)     return `http://localhost:8000/storage/${c.produit.image}`;
     return null;
 };
 
-// ✅ montant (pas montant_total)
 const getMontant = (c) => {
     const m = Number(c.montant ?? 0);
     return isNaN(m) ? 0 : m;
 };
 
-// Composant image avec placeholder
 const ImageCommande = ({ src, alt }) => {
     const [erreur, setErreur] = useState(false);
     if (!src || erreur) {
@@ -29,13 +27,7 @@ const ImageCommande = ({ src, alt }) => {
             </div>
         );
     }
-    return (
-        <img
-            src={src}
-            alt={alt || 'Produit'}
-            onError={() => setErreur(true)}
-        />
-    );
+    return <img src={src} alt={alt || 'Produit'} onError={() => setErreur(true)} />;
 };
 
 const STATUTS = {
@@ -49,12 +41,26 @@ export default function OrderHistory() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [commandes,   setCommandes]   = useState([]);
-    const [loading,     setLoading]     = useState(true);
-    const [activeTab,   setActiveTab]   = useState('all');
-    const [annulantId,  setAnnulantId]  = useState(null);
-    const [supprimantId,setSupprimantId]= useState(null);
-    const [menuOpen,    setMenuOpen]    = useState(false);
+    const [commandes,    setCommandes]    = useState([]);
+    const [loading,      setLoading]      = useState(true);
+    const [activeTab,    setActiveTab]    = useState('all');
+    const [annulantId,   setAnnulantId]   = useState(null);
+    const [supprimantId, setSupprimantId] = useState(null);
+    const [payantId,     setPayantId]     = useState(null);
+    const [menuOpen,     setMenuOpen]     = useState(false);
+
+    // ✅ Charger le script FedaPay au montage
+    useEffect(() => {
+        const script = document.createElement('script');
+        script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+        script.async = true;
+        document.body.appendChild(script);
+        return () => {
+            if (document.body.contains(script)) {
+                document.body.removeChild(script);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         commandeService.mesCommandes()
@@ -63,7 +69,51 @@ export default function OrderHistory() {
             .finally(() => setLoading(false));
     }, []);
 
-    // ✅ Annuler une commande (en_attente uniquement)
+    // ✅ Payer une commande via FedaPay
+    const handlePayer = async (commande) => {
+        setPayantId(commande.id);
+        try {
+            const res = await paiementService.initier(commande.id);
+            const { token, public_key } = res.data;
+
+            // ✅ Ouvrir le widget FedaPay
+            window.FedaPay.init({
+                public_key,
+                transaction: { token },
+                onComplete: async (transaction) => {
+                    if (transaction.reason === 'CHECKOUT COMPLETE') {
+                        // Vérifier le statut côté backend
+                        try {
+                            const verif = await paiementService.verifier(commande.id);
+                            if (verif.data.statut === 'validee') {
+                                // Mettre à jour localement
+                                setCommandes(prev =>
+                                    prev.map(c =>
+                                        c.id === commande.id
+                                            ? { ...c, statut: 'validee' }
+                                            : c
+                                    )
+                                );
+                                alert('✅ Paiement effectué avec succès !');
+                            } else {
+                                alert('⏳ Paiement en cours de traitement...');
+                            }
+                        } catch {
+                            alert('⏳ Paiement reçu, vérification en cours...');
+                        }
+                    } else {
+                        alert('❌ Paiement annulé ou échoué.');
+                    }
+                    setPayantId(null);
+                },
+            }).open();
+
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur lors de l\'initiation du paiement.');
+            setPayantId(null);
+        }
+    };
+
     const handleAnnuler = async (id) => {
         if (!confirm('Voulez-vous vraiment annuler cette commande ?')) return;
         setAnnulantId(id);
@@ -79,7 +129,6 @@ export default function OrderHistory() {
         }
     };
 
-    // ✅ Supprimer une commande (annulee ou livree uniquement)
     const handleSupprimer = async (id) => {
         if (!confirm('Supprimer définitivement cette commande de votre historique ?')) return;
         setSupprimantId(id);
@@ -126,26 +175,22 @@ export default function OrderHistory() {
                             <p className="oh-logo-sub">Togo</p>
                         </div>
                     </Link>
-
                     <nav className="oh-nav">
                         <Link to="/consommateur"  className="oh-nav-link">Tableau de bord</Link>
                         <Link to="/produits"      className="oh-nav-link">Produits</Link>
                         <Link to="/mes-commandes" className="oh-nav-link active">Mes commandes</Link>
                         <Link to="/profil"        className="oh-nav-link">Profil</Link>
                     </nav>
-
                     <div className="oh-header-actions">
                         <span className="oh-user-name">👤 {user?.prenom} {user?.nom}</span>
                         <button onClick={handleLogout} className="oh-logout-btn">
                             <LogOut size={15} /> Déconnexion
                         </button>
                     </div>
-
                     <button className="oh-menu-btn" onClick={() => setMenuOpen(!menuOpen)}>
                         {menuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
                 </div>
-
                 {menuOpen && (
                     <div className="oh-mobile-menu">
                         <Link to="/consommateur">Tableau de bord</Link>
@@ -205,8 +250,6 @@ export default function OrderHistory() {
 
                 {/* CARD PRINCIPALE */}
                 <div className="oh-card">
-
-                    {/* TABS */}
                     <div className="oh-tabs">
                         {[
                             { key: 'all',        label: `Toutes (${commandes.length})` },
@@ -244,12 +287,7 @@ export default function OrderHistory() {
                                     const s = STATUTS[c.statut] || STATUTS.en_attente;
                                     return (
                                         <div key={c.id} className="oh-commande-card">
-
-                                            {/* ✅ Image uploadée avec placeholder */}
-                                            <ImageCommande
-                                                src={getImageSrc(c)}
-                                                alt={c.produit?.nom}
-                                            />
+                                            <ImageCommande src={getImageSrc(c)} alt={c.produit?.nom} />
 
                                             <div className="oh-commande-info">
                                                 <div className="oh-commande-top">
@@ -281,7 +319,6 @@ export default function OrderHistory() {
                                                 <div className="oh-commande-footer">
                                                     <div>
                                                         <p className="oh-commande-prix-label">Montant total</p>
-                                                        {/* ✅ c.montant */}
                                                         <p className="oh-commande-prix">
                                                             {getMontant(c).toLocaleString()} FCFA
                                                         </p>
@@ -291,6 +328,18 @@ export default function OrderHistory() {
                                                         <Link to={`/produits/${c.produit_id}`} className="oh-btn-voir">
                                                             Voir le produit
                                                         </Link>
+
+                                                        {/* ✅ Bouton Payer — commande en_attente */}
+                                                        {c.statut === 'en_attente' && (
+                                                            <button
+                                                                onClick={() => handlePayer(c)}
+                                                                disabled={payantId === c.id}
+                                                                className="oh-btn-payer"
+                                                            >
+                                                                <CreditCard size={14} />
+                                                                {payantId === c.id ? 'Chargement...' : 'Payer'}
+                                                            </button>
+                                                        )}
 
                                                         {/* ✅ Annuler si en_attente */}
                                                         {c.statut === 'en_attente' && (

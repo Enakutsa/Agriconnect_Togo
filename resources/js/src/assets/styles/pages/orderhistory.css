@@ -270,6 +270,24 @@
     animation: shimmer 1.5s infinite;
 }
 
+
+.oh-btn-payer {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    background: #16a34a;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.oh-btn-payer:hover    { background: #15803d; }
+.oh-btn-payer:disabled { background: #9ca3af; cursor: not-allowed; }
+
 @keyframes shimmer {
     0%   { background-position: 200% 0; }
     100% { background-position: -200% 0; }
@@ -282,3 +300,4 @@
     .oh-commande-footer { flex-direction: column; gap: 12px; align-items: flex-start; }
     .oh-stat-value      { font-size: 1.3rem; }
 }
+

@@ -297,6 +297,24 @@
     background-size: 200% 100%; animation: shimmer 1.5s infinite;
 }
 
+.gs-btn-payer {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.gs-btn-payer:hover    { background: #1d4ed8; }
+.gs-btn-payer:disabled { background: #9ca3af; cursor: not-allowed; }
+
+
 @keyframes shimmer {
     0%   { background-position: 200% 0; }
     100% { background-position: -200% 0; }
