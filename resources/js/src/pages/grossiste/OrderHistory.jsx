@@ -1,33 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Package, Calendar, DollarSign, LogOut, Menu, X, Trash2 } from 'lucide-react';
-import commandeService from '../../services/commande.service';
-import authService from '../../services/auth.service';
-import { useAuth } from '../../hooks/useAuth';
-import '../../assets/styles/pages/grossiste-orders.css';
-
-const getImageSrc = (c) => {
-    if (c.produit?.image_url) return c.produit.image_url;
-    if (c.produit?.image)     return `http://localhost:8000/storage/${c.produit.image}`;
-    return null;
-};
-
-const getMontant = (c) => {
-    const m = Number(c.montant ?? 0);
-    return isNaN(m) ? 0 : m;
-};
-
-const ImageCommande = ({ src, alt }) => {
-    const [erreur, setErreur] = useState(false);
-    if (!src || erreur) {
-        return (
-            <div className="go-img-placeholder">
-                <Package size={36} color="#9ca3af" />
-            </div>
-        );
-    }
-    return <img src={src} alt={alt || 'Produit'} onError={() => setErreur(true)} />;
-};
+import {
+    ArrowLeft, Package, TrendingUp, ShoppingCart,
+    LogOut, Menu, X, Calendar, CheckCircle, Clock, CreditCard
+} from 'lucide-react';
+import commandeService    from '../../services/commande.service';
+import transactionService from '../../services/transaction.service';
+import produitService     from '../../services/produit.service';
+import paiementService    from '../../services/paiement.service';
+import authService        from '../../services/auth.service';
+import { useAuth }        from '../../hooks/useAuth';
+import '../../assets/styles/pages/grossiste-stats.css';
 
 const STATUTS = {
     en_attente: { text: 'En attente', color: '#d97706', bg: '#fffbeb' },
@@ -36,51 +19,58 @@ const STATUTS = {
     annulee:    { text: 'Annulée',    color: '#dc2626', bg: '#fef2f2' },
 };
 
-export default function GrossisteOrderHistory() {
+const STATUTS_TX = {
+    en_attente: { text: 'En attente', color: '#d97706', bg: '#fffbeb' },
+    validee:    { text: 'Validée',    color: '#16a34a', bg: '#f0fdf4' },
+    echouee:    { text: 'Échouée',    color: '#dc2626', bg: '#fef2f2' },
+    remboursee: { text: 'Remboursée', color: '#9333ea', bg: '#faf5ff' },
+};
+
+// ✅ Chargement FedaPay une seule fois
+let fedaPayLoaded = false;
+const loadFedaPay = () => {
+    if (fedaPayLoaded || document.getElementById('fedapay-script')) {
+        fedaPayLoaded = true;
+        return;
+    }
+    const script = document.createElement('script');
+    script.id    = 'fedapay-script';
+    script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+    script.async = false;
+    document.head.appendChild(script);
+    fedaPayLoaded = true;
+};
+
+export default function GrossisteStats() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
     const [commandes,    setCommandes]    = useState([]);
-    const [loading,      setLoading]      = useState(true);
-    const [activeTab,    setActiveTab]    = useState('all');
-    const [annulantId,   setAnnulantId]   = useState(null);
-    const [supprimantId, setSupprimantId] = useState(null);
+    const [transactions, setTransactions] = useState([]);
+    const [loadingCmd,   setLoadingCmd]   = useState(true);
+    const [loadingTx,    setLoadingTx]    = useState(true);
+    const [activeTab,    setActiveTab]    = useState('historique');
     const [menuOpen,     setMenuOpen]     = useState(false);
+    const [payantId,     setPayantId]     = useState(null);
+
+    const [planForm,    setPlanForm]    = useState({ produit: '', quantite: '', budget: '' });
+    const [planResults, setPlanResults] = useState([]);
+    const [planLoading, setPlanLoading] = useState(false);
+    const [planDone,    setPlanDone]    = useState(false);
 
     useEffect(() => {
+        loadFedaPay();
+
         commandeService.mesCommandes()
-            .then(res => setCommandes(Array.isArray(res.data) ? res.data : []))
+            .then(r => setCommandes(Array.isArray(r.data) ? r.data : []))
             .catch(() => setCommandes([]))
-            .finally(() => setLoading(false));
+            .finally(() => setLoadingCmd(false));
+
+        transactionService.mesTransactions()
+            .then(r => setTransactions(Array.isArray(r.data) ? r.data : []))
+            .catch(() => setTransactions([]))
+            .finally(() => setLoadingTx(false));
     }, []);
-
-    const handleAnnuler = async (id) => {
-        if (!confirm('Voulez-vous vraiment annuler cette commande ?')) return;
-        setAnnulantId(id);
-        try {
-            await commandeService.annuler(id);
-            setCommandes(prev =>
-                prev.map(c => c.id === id ? { ...c, statut: 'annulee' } : c)
-            );
-        } catch (err) {
-            alert(err.response?.data?.message || 'Erreur lors de l\'annulation.');
-        } finally {
-            setAnnulantId(null);
-        }
-    };
-
-    const handleSupprimer = async (id) => {
-        if (!confirm('Supprimer définitivement cette commande de votre historique ?')) return;
-        setSupprimantId(id);
-        try {
-            await commandeService.supprimer(id);
-            setCommandes(prev => prev.filter(c => c.id !== id));
-        } catch (err) {
-            alert(err.response?.data?.message || 'Erreur lors de la suppression.');
-        } finally {
-            setSupprimantId(null);
-        }
-    };
 
     const handleLogout = async () => {
         try { await authService.logout(); } catch {}
@@ -88,242 +78,475 @@ export default function GrossisteOrderHistory() {
         navigate('/login');
     };
 
-    const filtered = {
-        all:        commandes,
-        en_attente: commandes.filter(c => c.statut === 'en_attente'),
-        validee:    commandes.filter(c => c.statut === 'validee'),
-        livree:     commandes.filter(c => c.statut === 'livree'),
-        annulee:    commandes.filter(c => c.statut === 'annulee'),
+    // ✅ Payer via FedaPay
+    const handlePayer = async (commande) => {
+        setPayantId(commande.id);
+        try {
+            const res = await paiementService.initier(commande.id);
+            const { token, public_key } = res.data;
+
+            if (!token || !public_key) {
+                alert('❌ Réponse invalide du serveur.');
+                setPayantId(null);
+                return;
+            }
+
+            const wait = (ms) => new Promise(r => setTimeout(r, ms));
+            let tries = 0;
+            while (!window.FedaPay && tries < 30) {
+                await wait(300);
+                tries++;
+            }
+
+            if (!window.FedaPay) {
+                alert('❌ FedaPay non chargé. Rechargez la page.');
+                setPayantId(null);
+                return;
+            }
+
+            window.FedaPay.init({
+                public_key : String(public_key),
+                transaction: { token: String(token) },
+                onComplete : async (transaction) => {
+                    if (transaction.reason === 'CHECKOUT COMPLETE') {
+                        try {
+                            const verif = await paiementService.verifier(commande.id);
+                            if (verif.data.statut === 'validee') {
+                                setCommandes(prev =>
+                                    prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
+                                );
+                                alert('✅ Paiement effectué avec succès !');
+                            } else {
+                                alert('⏳ Paiement en cours de traitement...');
+                            }
+                        } catch {
+                            alert('⏳ Paiement reçu, vérification en cours...');
+                        }
+                    } else {
+                        alert('❌ Paiement annulé.');
+                    }
+                    setPayantId(null);
+                },
+            }).open();
+
+        } catch (err) {
+            alert('❌ ' + (err.response?.data?.message || 'Erreur paiement.'));
+            setPayantId(null);
+        }
     };
 
-    const montantTotal = commandes
-        .filter(c => c.statut !== 'annulee')
-        .reduce((sum, c) => sum + getMontant(c), 0);
+    const cmdLivrees  = commandes.filter(c => c.statut === 'livree');
+    const cmdAttente  = commandes.filter(c => c.statut === 'en_attente');
+    const cmdValidees = commandes.filter(c => c.statut === 'validee');
 
-    const volumeTotal = commandes
-        .filter(c => c.statut !== 'annulee')
-        .reduce((sum, c) => sum + (Number(c.quantite) || 0), 0);
+    const montantTotal = cmdLivrees.reduce((s, c) => s + (Number(c.montant) || 0), 0);
+    const volumeTotal  = cmdLivrees.reduce((s, c) => s + (Number(c.quantite) || 0), 0);
 
-    const displayed = filtered[activeTab] || commandes;
+    const statsByProduit = commandes.reduce((acc, c) => {
+        const nom = c.produit?.nom || 'Inconnu';
+        if (!acc[nom]) acc[nom] = { nom, quantite: 0, montant: 0, count: 0 };
+        if (c.statut !== 'annulee') {
+            acc[nom].quantite += Number(c.quantite) || 0;
+            acc[nom].montant  += Number(c.montant)  || 0;
+            acc[nom].count    += 1;
+        }
+        return acc;
+    }, {});
+
+    const topProduits = Object.values(statsByProduit)
+        .sort((a, b) => b.montant - a.montant)
+        .slice(0, 5);
+
+    const handlePlanifier = async (e) => {
+        e.preventDefault();
+        const q = planForm.produit.trim();
+        if (!q) return;
+        setPlanLoading(true);
+        setPlanDone(false);
+        try {
+            const res = await produitService.rechercher(q);
+            let data = [];
+            if (Array.isArray(res.data))               data = res.data;
+            else if (Array.isArray(res.data?.produits)) data = res.data.produits;
+            else if (Array.isArray(res.data?.data))     data = res.data.data;
+            data = data.filter(p => p.statut !== 'epuise');
+            if (planForm.quantite) {
+                const qte = Number(planForm.quantite);
+                data = data.filter(p => p.quantite >= qte);
+            }
+            if (planForm.budget) {
+                const budget   = Number(planForm.budget);
+                const quantite = Number(planForm.quantite) || 1;
+                data = data.filter(p => p.prix * quantite <= budget);
+            }
+            setPlanResults(data);
+            setPlanDone(true);
+        } catch {
+            setPlanResults([]);
+            setPlanDone(true);
+        } finally {
+            setPlanLoading(false);
+        }
+    };
 
     return (
-        <div className="go-layout">
-
-            {/* HEADER */}
-            <header className="go-header">
-                <div className="go-header-inner">
-                    <Link to="/" className="go-logo">
-                        <div className="go-logo-box">AC</div>
+        <div className="gs-layout">
+            <header className="gs-header">
+                <div className="gs-header-inner">
+                    <Link to="/" className="gs-logo">
+                        <div className="gs-logo-box">AC</div>
                         <div>
-                            <p className="go-logo-title">AgriConnect</p>
-                            <p className="go-logo-sub">Togo</p>
+                            <p className="gs-logo-title">AgriConnect</p>
+                            <p className="gs-logo-sub">Togo</p>
                         </div>
                     </Link>
-
-                    <nav className="go-nav">
-                        <Link to="/grossiste"           className="go-nav-link">Tableau de bord</Link>
-                        <Link to="/produits"            className="go-nav-link">Catalogue</Link>
-                        <Link to="/grossiste/commandes" className="go-nav-link active">Mes commandes</Link>
-                        <Link to="/profil"              className="go-nav-link">Profil</Link>
+                    <nav className="gs-nav">
+                        <Link to="/grossiste"           className="gs-nav-link">Tableau de bord</Link>
+                        <Link to="/produits"            className="gs-nav-link">Catalogue</Link>
+                        <Link to="/grossiste/commandes" className="gs-nav-link">Mes commandes</Link>
+                        <Link to="/grossiste/stats"     className="gs-nav-link active">Stats & Planifier</Link>
+                        <Link to="/profil"              className="gs-nav-link">Profil</Link>
                     </nav>
-
-                    <div className="go-header-actions">
-                        <span className="go-user-name">🏢 {user?.prenom} {user?.nom}</span>
-                        <button onClick={handleLogout} className="go-logout-btn">
+                    <div className="gs-header-actions">
+                        <span className="gs-user-name">🏢 {user?.prenom} {user?.nom}</span>
+                        <button onClick={handleLogout} className="gs-logout-btn">
                             <LogOut size={15} /> Déconnexion
                         </button>
                     </div>
-
-                    <button className="go-menu-btn" onClick={() => setMenuOpen(!menuOpen)}>
+                    <button className="gs-menu-btn" onClick={() => setMenuOpen(!menuOpen)}>
                         {menuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
                 </div>
-
                 {menuOpen && (
-                    <div className="go-mobile-menu">
+                    <div className="gs-mobile-menu">
                         <Link to="/grossiste">Tableau de bord</Link>
                         <Link to="/produits">Catalogue</Link>
                         <Link to="/grossiste/commandes">Mes commandes</Link>
+                        <Link to="/grossiste/stats">Stats & Planifier</Link>
                         <Link to="/profil">Profil</Link>
                         <button onClick={handleLogout}>Déconnexion</button>
                     </div>
                 )}
             </header>
 
-            <main className="go-main">
-
-                <div className="go-breadcrumb">
-                    <Link to="/grossiste" className="go-back-link">
+            <main className="gs-main">
+                <div className="gs-breadcrumb">
+                    <Link to="/grossiste" className="gs-back-link">
                         <ArrowLeft size={16} /> Retour au tableau de bord
                     </Link>
                 </div>
-
-                <div className="go-page-title">
-                    <h1>Mes commandes</h1>
-                    <p>Historique de vos achats en gros et suivi des livraisons</p>
+                <div className="gs-page-title">
+                    <h1>Statistiques & Planification</h1>
+                    <p>Analysez vos approvisionnements et planifiez vos prochains achats</p>
                 </div>
 
-                {/* STATS */}
-                <div className="go-stats-grid">
-                    <div className="go-stat-card">
+                <div className="gs-stats-grid">
+                    <div className="gs-stat-card">
                         <div>
-                            <p className="go-stat-label">Total commandes</p>
-                            <p className="go-stat-value">{loading ? '...' : commandes.length}</p>
-                        </div>
-                        <div className="go-stat-icon" style={{background:'#eff6ff', color:'#2563eb'}}>
-                            <Package size={24} />
-                        </div>
-                    </div>
-                    <div className="go-stat-card">
-                        <div>
-                            <p className="go-stat-label">En attente</p>
-                            <p className="go-stat-value">{loading ? '...' : filtered.en_attente.length}</p>
-                        </div>
-                        <div className="go-stat-icon" style={{background:'#fffbeb', color:'#d97706'}}>
-                            <Calendar size={24} />
-                        </div>
-                    </div>
-                    <div className="go-stat-card">
-                        <div>
-                            <p className="go-stat-label">Volume total</p>
-                            <p className="go-stat-value" style={{fontSize:'1.4rem'}}>
-                                {loading ? '...' : `${volumeTotal.toLocaleString()} kg`}
+                            <p className="gs-stat-label">Total dépensé</p>
+                            <p className="gs-stat-value" style={{fontSize:'1.1rem'}}>
+                                {loadingCmd ? '...' : `${montantTotal.toLocaleString()} FCFA`}
                             </p>
                         </div>
-                        <div className="go-stat-icon" style={{background:'#faf5ff', color:'#9333ea'}}>
-                            <DollarSign size={24} />
+                        <div className="gs-stat-icon" style={{background:'#f0fdf4', color:'#16a34a'}}>
+                            <TrendingUp size={24} />
                         </div>
                     </div>
-                    <div className="go-stat-card">
+                    <div className="gs-stat-card">
                         <div>
-                            <p className="go-stat-label">Montant total</p>
-                            <p className="go-stat-value" style={{fontSize:'1.1rem'}}>
-                                {loading ? '...' : `${montantTotal.toLocaleString()} FCFA`}
+                            <p className="gs-stat-label">Volume approvisionné</p>
+                            <p className="gs-stat-value">
+                                {loadingCmd ? '...' : `${volumeTotal.toLocaleString()} kg`}
                             </p>
                         </div>
-                        <div className="go-stat-icon" style={{background:'#f0fdf4', color:'#16a34a'}}>
-                            <DollarSign size={24} />
+                        <div className="gs-stat-icon" style={{background:'#faf5ff', color:'#9333ea'}}>
+                            <ShoppingCart size={24} />
+                        </div>
+                    </div>
+                    <div className="gs-stat-card">
+                        <div>
+                            <p className="gs-stat-label">Livraisons reçues</p>
+                            <p className="gs-stat-value">{loadingCmd ? '...' : cmdLivrees.length}</p>
+                        </div>
+                        <div className="gs-stat-icon" style={{background:'#eff6ff', color:'#2563eb'}}>
+                            <CheckCircle size={24} />
+                        </div>
+                    </div>
+                    <div className="gs-stat-card">
+                        <div>
+                            <p className="gs-stat-label">En cours</p>
+                            <p className="gs-stat-value">
+                                {loadingCmd ? '...' : cmdAttente.length + cmdValidees.length}
+                            </p>
+                        </div>
+                        <div className="gs-stat-icon" style={{background:'#fffbeb', color:'#d97706'}}>
+                            <Clock size={24} />
                         </div>
                     </div>
                 </div>
 
-                {/* CARD */}
-                <div className="go-card">
-
-                    {/* TABS */}
-                    <div className="go-tabs">
-                        {[
-                            { key: 'all',        label: `Toutes (${commandes.length})` },
-                            { key: 'en_attente', label: `En attente (${filtered.en_attente.length})` },
-                            { key: 'validee',    label: `Validées (${filtered.validee.length})` },
-                            { key: 'livree',     label: `Livrées (${filtered.livree.length})` },
-                            { key: 'annulee',    label: `Annulées (${filtered.annulee.length})` },
-                        ].map(tab => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setActiveTab(tab.key)}
-                                className={`go-tab ${activeTab === tab.key ? 'active' : ''}`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="go-card-body">
-                        {loading ? (
-                            <div className="go-skeletons">
-                                {[1,2,3].map(i => <div key={i} className="go-skeleton" />)}
+                <div className="gs-grid">
+                    <div className="gs-col-main">
+                        <div className="gs-card">
+                            <div className="gs-tabs">
+                                {[
+                                    { key: 'historique',   label: `Historique (${commandes.length})` },
+                                    { key: 'transactions', label: `Transactions (${transactions.length})` },
+                                    { key: 'top',          label: 'Top produits' },
+                                ].map(t => (
+                                    <button key={t.key} onClick={() => setActiveTab(t.key)}
+                                        className={`gs-tab ${activeTab === t.key ? 'active' : ''}`}>
+                                        {t.label}
+                                    </button>
+                                ))}
                             </div>
-                        ) : displayed.length === 0 ? (
-                            <div className="go-empty">
-                                <Package size={56} color="#d1d5db" />
-                                <p>Aucune commande dans cette catégorie</p>
-                                <Link to="/produits" className="go-btn-explorer">
-                                    Explorer le catalogue
-                                </Link>
-                            </div>
-                        ) : (
-                            <div className="go-commandes-list">
-                                {displayed.map((c) => {
-                                    const s = STATUTS[c.statut] || STATUTS.en_attente;
-                                    return (
-                                        <div key={c.id} className="go-commande-card">
 
-                                            <ImageCommande src={getImageSrc(c)} alt={c.produit?.nom} />
+                            <div className="gs-card-body">
 
-                                            <div className="go-commande-info">
-                                                <div className="go-commande-top">
-                                                    <div>
-                                                        <h3 className="go-commande-nom">{c.produit?.nom}</h3>
-                                                        <p className="go-commande-id">Commande #{c.id}</p>
-                                                    </div>
-                                                    <span className="go-badge" style={{color: s.color, background: s.bg}}>
-                                                        {s.text}
-                                                    </span>
-                                                </div>
+                                {/* HISTORIQUE */}
+                                {activeTab === 'historique' && (
+                                    loadingCmd ? (
+                                        <div className="gs-skeletons">
+                                            {[1,2,3].map(i => <div key={i} className="gs-skeleton" />)}
+                                        </div>
+                                    ) : commandes.length === 0 ? (
+                                        <div className="gs-empty">
+                                            <ShoppingCart size={48} color="#d1d5db" />
+                                            <p>Aucune commande pour le moment</p>
+                                        </div>
+                                    ) : (
+                                        <div className="gs-table-wrap">
+                                            <table className="gs-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Produit</th>
+                                                        <th>Producteur</th>
+                                                        <th>Quantité</th>
+                                                        <th>Montant</th>
+                                                        <th>Date</th>
+                                                        <th>Statut</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {commandes.map(c => {
+                                                        const s = STATUTS[c.statut] || STATUTS.en_attente;
+                                                        return (
+                                                            <tr key={c.id}>
+                                                                <td className="gs-td-nom">{c.produit?.nom}</td>
+                                                                <td className="gs-td-sub">
+                                                                    {c.produit?.producteur?.prenom} {c.produit?.producteur?.nom}
+                                                                </td>
+                                                                <td>{c.quantite} kg</td>
+                                                                <td className="gs-td-prix">
+                                                                    {Number(c.montant || 0).toLocaleString()} FCFA
+                                                                </td>
+                                                                <td className="gs-td-sub">
+                                                                    {new Date(c.created_at).toLocaleDateString('fr-FR')}
+                                                                </td>
+                                                                <td>
+                                                                    <span className="gs-badge"
+                                                                        style={{color: s.color, background: s.bg}}>
+                                                                        {s.text}
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    {c.statut === 'en_attente' && (
+                                                                        <button
+                                                                            onClick={() => handlePayer(c)}
+                                                                            disabled={payantId === c.id}
+                                                                            className="gs-btn-payer">
+                                                                            <CreditCard size={13} />
+                                                                            {payantId === c.id ? '...' : 'Payer'}
+                                                                        </button>
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )
+                                )}
 
-                                                <div className="go-commande-meta">
-                                                    <span><Package size={14} /> {c.quantite} kg</span>
-                                                    <span>
-                                                        <Calendar size={14} />
-                                                        {new Date(c.created_at).toLocaleDateString('fr-FR')}
-                                                    </span>
-                                                    {c.produit?.marche && (
-                                                        <span>📍 {c.produit.marche}</span>
-                                                    )}
-                                                    {c.produit?.producteur && (
-                                                        <span>
-                                                            👨‍🌾 {c.produit.producteur.prenom} {c.produit.producteur.nom}
-                                                        </span>
-                                                    )}
-                                                </div>
+                                {/* TRANSACTIONS */}
+                                {activeTab === 'transactions' && (
+                                    loadingTx ? (
+                                        <div className="gs-skeletons">
+                                            {[1,2,3].map(i => <div key={i} className="gs-skeleton" />)}
+                                        </div>
+                                    ) : transactions.length === 0 ? (
+                                        <div className="gs-empty">
+                                            <Package size={48} color="#d1d5db" />
+                                            <p>Aucune transaction pour le moment</p>
+                                        </div>
+                                    ) : (
+                                        <div className="gs-table-wrap">
+                                            <table className="gs-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Producteur</th>
+                                                        <th>Montant</th>
+                                                        <th>Type</th>
+                                                        <th>Date</th>
+                                                        <th>Statut</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {transactions.map(tx => {
+                                                        const s = STATUTS_TX[tx.statut] || STATUTS_TX.en_attente;
+                                                        return (
+                                                            <tr key={tx.id}>
+                                                                <td className="gs-td-sub">#{tx.id}</td>
+                                                                <td className="gs-td-nom">
+                                                                    {tx.producteur?.prenom} {tx.producteur?.nom}
+                                                                </td>
+                                                                <td className="gs-td-prix">
+                                                                    {Number(tx.montant || 0).toLocaleString()} FCFA
+                                                                </td>
+                                                                <td>
+                                                                    <span className="gs-type-badge">{tx.type}</span>
+                                                                </td>
+                                                                <td className="gs-td-sub">
+                                                                    {new Date(tx.date_transaction).toLocaleDateString('fr-FR')}
+                                                                </td>
+                                                                <td>
+                                                                    <span className="gs-badge"
+                                                                        style={{color: s.color, background: s.bg}}>
+                                                                        {s.text}
+                                                                    </span>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )
+                                )}
 
-                                                <div className="go-commande-footer">
-                                                    <div>
-                                                        <p className="go-commande-prix-label">Montant total</p>
-                                                        <p className="go-commande-prix">
-                                                            {getMontant(c).toLocaleString()} FCFA
+                                {/* TOP PRODUITS */}
+                                {activeTab === 'top' && (
+                                    loadingCmd ? (
+                                        <div className="gs-skeletons">
+                                            {[1,2,3].map(i => <div key={i} className="gs-skeleton" />)}
+                                        </div>
+                                    ) : topProduits.length === 0 ? (
+                                        <div className="gs-empty">
+                                            <Package size={48} color="#d1d5db" />
+                                            <p>Pas encore de données</p>
+                                        </div>
+                                    ) : (
+                                        <div className="gs-top-list">
+                                            {topProduits.map((p, i) => (
+                                                <div key={p.nom} className="gs-top-item">
+                                                    <span className="gs-top-rank">#{i + 1}</span>
+                                                    <div className="gs-top-info">
+                                                        <p className="gs-top-nom">{p.nom}</p>
+                                                        <p className="gs-top-detail">
+                                                            {p.count} commande{p.count > 1 ? 's' : ''} — {p.quantite} kg
                                                         </p>
                                                     </div>
-
-                                                    <div className="go-commande-actions">
-                                                        <Link to={`/produits/${c.produit_id}`} className="go-btn-voir">
-                                                            Voir le produit
-                                                        </Link>
-
-                                                        {/* ✅ Annuler si en_attente */}
-                                                        {c.statut === 'en_attente' && (
-                                                            <button
-                                                                onClick={() => handleAnnuler(c.id)}
-                                                                disabled={annulantId === c.id}
-                                                                className="go-btn-annuler"
-                                                            >
-                                                                {annulantId === c.id ? 'Annulation...' : 'Annuler'}
-                                                            </button>
-                                                        )}
-
-                                                        {/* ✅ Supprimer si annulee ou livree */}
-                                                        {(c.statut === 'annulee' || c.statut === 'livree') && (
-                                                            <button
-                                                                onClick={() => handleSupprimer(c.id)}
-                                                                disabled={supprimantId === c.id}
-                                                                className="go-btn-supprimer"
-                                                                title="Supprimer de l'historique"
-                                                            >
-                                                                {supprimantId === c.id
-                                                                    ? 'Suppression...'
-                                                                    : <><Trash2 size={14} /> Supprimer</>
-                                                                }
-                                                            </button>
-                                                        )}
+                                                    <div className="gs-top-montant">
+                                                        {p.montant.toLocaleString()} FCFA
                                                     </div>
                                                 </div>
-                                            </div>
+                                            ))}
                                         </div>
-                                    );
-                                })}
+                                    )
+                                )}
                             </div>
-                        )}
+                        </div>
+                    </div>
+
+                    {/* COLONNE DROITE */}
+                    <div className="gs-col-side">
+                        <div className="gs-card">
+                            <div className="gs-card-header">
+                                <h2>Planifier un achat</h2>
+                            </div>
+                            <div className="gs-card-body">
+                                <form onSubmit={handlePlanifier} className="gs-plan-form">
+                                    <div className="gs-form-group">
+                                        <label>Produit recherché</label>
+                                        <input type="text" placeholder="Ex: maïs, tomate..."
+                                            value={planForm.produit}
+                                            onChange={e => setPlanForm({...planForm, produit: e.target.value})}
+                                            required />
+                                    </div>
+                                    <div className="gs-form-group">
+                                        <label>Quantité (kg) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
+                                        <input type="number" placeholder="Ex: 500"
+                                            value={planForm.quantite}
+                                            onChange={e => setPlanForm({...planForm, quantite: e.target.value})}
+                                            min="1" />
+                                    </div>
+                                    <div className="gs-form-group">
+                                        <label>Budget max (FCFA) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
+                                        <input type="number" placeholder="Ex: 200000"
+                                            value={planForm.budget}
+                                            onChange={e => setPlanForm({...planForm, budget: e.target.value})}
+                                            min="0" />
+                                    </div>
+                                    <button type="submit" className="gs-btn-planifier" disabled={planLoading}>
+                                        <Calendar size={16} />
+                                        {planLoading ? 'Recherche...' : 'Rechercher des offres'}
+                                    </button>
+                                </form>
+
+                                {planDone && (
+                                    <div className="gs-plan-results">
+                                        <p className="gs-plan-results-title">
+                                            {planResults.length === 0
+                                                ? '❌ Aucune offre correspondante'
+                                                : `✅ ${planResults.length} offre(s) trouvée(s)`}
+                                        </p>
+                                        {planResults.map(p => (
+                                            <div key={p.id} className="gs-plan-result-item">
+                                                <div>
+                                                    <p className="gs-plan-nom">{p.nom}</p>
+                                                    <p className="gs-plan-detail">
+                                                        {p.quantite} kg — {Number(p.prix).toLocaleString()} FCFA/kg
+                                                    </p>
+                                                    <p className="gs-plan-marche">📍 {p.marche}</p>
+                                                    {planForm.quantite && (
+                                                        <p className="gs-plan-total">
+                                                            Total estimé : <strong>
+                                                                {(p.prix * Number(planForm.quantite)).toLocaleString()} FCFA
+                                                            </strong>
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <Link to={`/produits/${p.id}`} className="gs-btn-voir">
+                                                    Commander
+                                                </Link>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="gs-card">
+                            <div className="gs-card-header">
+                                <h2>Résumé commandes</h2>
+                            </div>
+                            <div className="gs-card-body">
+                                <div className="gs-resume-list">
+                                    {Object.entries(STATUTS).map(([key, val]) => (
+                                        <div key={key} className="gs-resume-item">
+                                            <span className="gs-resume-label">{val.text}</span>
+                                            <span className="gs-resume-count"
+                                                style={{color: val.color, background: val.bg}}>
+                                                {commandes.filter(c => c.statut === key).length}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </main>

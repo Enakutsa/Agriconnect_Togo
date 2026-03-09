@@ -12,11 +12,9 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\AuthLogController;
 use App\Http\Controllers\PasswordResetController;
 
-/**
- * =============================================
- * ROUTES PUBLIQUES (sans authentification)
- * =============================================
- */
+// =============================================
+// ROUTES PUBLIQUES
+// =============================================
 Route::post('/register',   [AuthController::class, 'register']);
 Route::post('/login',      [AuthController::class, 'login']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
@@ -28,22 +26,16 @@ Route::get('/produits',            [ProduitController::class, 'index']);
 Route::get('/produits/rechercher', [ProduitController::class, 'rechercher']);
 Route::get('/produits/{id}',       [ProduitController::class, 'show']);
 
-// ✅ FedaPay webhook — PUBLIC (FedaPay appelle cette URL directement)
+// ✅ Webhook FedaPay — PUBLIC
 Route::post('/paiement/webhook', [TransactionController::class, 'webhook']);
 
 
-/**
- * =============================================
- * ROUTES PROTÉGÉES PAR SANCTUM
- * =============================================
- */
+// =============================================
+// ROUTES PROTÉGÉES PAR SANCTUM
+// =============================================
 Route::middleware('auth:sanctum')->group(function () {
 
-    /**
-     * --------------------------
-     * PROFIL (tous les rôles)
-     * --------------------------
-     */
+    // PROFIL
     Route::get('/profil', function (Request $request) {
         return $request->user();
     });
@@ -51,35 +43,26 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profil/mot-de-passe', [UtilisateurController::class, 'changeMotDePasse']);
     Route::post('/logout',             [UtilisateurController::class, 'logout']);
 
-    /**
-     * --------------------------
-     * MESSAGERIE (tous les rôles)
-     * --------------------------
-     */
+    // MESSAGERIE
     Route::get('/messages',          [MessageController::class, 'index']);
     Route::post('/messages',         [MessageController::class, 'store']);
     Route::get('/messages/{userId}', [MessageController::class, 'conversation']);
     Route::delete('/messages/{id}',  [MessageController::class, 'destroy']);
 
-    /**
-     * --------------------------
-     * NOTIFICATIONS (tous les rôles)
-     * --------------------------
-     */
+    // NOTIFICATIONS
     Route::get('/notifications',           [NotificationController::class, 'index']);
     Route::put('/notifications/{id}/lire', [NotificationController::class, 'markAsRead']);
     Route::put('/notifications/lire-tout', [NotificationController::class, 'markAllAsRead']);
 
-    // ✅ FedaPay — protégé (l'acheteur doit être connecté)
-    Route::post('/paiement/initier/{commande_id}', [TransactionController::class, 'initierPaiement']);
-    Route::get('/paiement/verifier/{commande_id}', [TransactionController::class, 'verifierPaiement']);
+    // ✅ PAIEMENT FEDAPAY
+    Route::post('/paiement/initier/{commande_id}',   [TransactionController::class, 'initierPaiement']);
+    Route::post('/paiement/confirmer/{commande_id}', [TransactionController::class, 'confirmerPaiement']);
+    Route::get('/paiement/verifier/{commande_id}',   [TransactionController::class, 'verifierPaiement']);
 
 
-    /**
-     * =============================================
-     * ROUTES ADMIN
-     * =============================================
-     */
+    // =============================================
+    // ADMIN
+    // =============================================
     Route::middleware('role:administrateur')->group(function () {
         Route::get('/utilisateurs',                          [UtilisateurController::class, 'index']);
         Route::get('/utilisateurs/{id}',                     [UtilisateurController::class, 'show']);
@@ -99,29 +82,25 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
 
-    /**
-     * =============================================
-     * ROUTES PRODUCTEUR
-     * =============================================
-     */
+    // =============================================
+    // PRODUCTEUR
+    // =============================================
     Route::middleware('role:producteur')->group(function () {
-        Route::get('/mes-produits',          [ProduitController::class, 'mesProduits']);
-        Route::post('/produits',             [ProduitController::class, 'store']);
-        Route::post('/produits/{id}',        [ProduitController::class, 'update']);
-        Route::delete('/produits/{id}',      [ProduitController::class, 'destroy']);
-        Route::patch('/produits/{id}/stock', [ProduitController::class, 'updateStock']);
-        Route::get('/produits/{id}/ventes',  [ProduitController::class, 'suiviVentes']);
+        Route::get('/mes-produits',                [ProduitController::class, 'mesProduits']);
+        Route::post('/produits',                   [ProduitController::class, 'store']);
+        Route::post('/produits/{id}',              [ProduitController::class, 'update']);
+        Route::delete('/produits/{id}',            [ProduitController::class, 'destroy']);
+        Route::patch('/produits/{id}/stock',       [ProduitController::class, 'updateStock']);
+        Route::get('/produits/{id}/ventes',        [ProduitController::class, 'suiviVentes']);
         Route::get('/commandes-recues',            [CommandeController::class, 'commandesRecues']);
         Route::patch('/commandes/{id}/valider',    [CommandeController::class, 'valider']);
         Route::patch('/commandes/{id}/livrer',     [CommandeController::class, 'livrer']);
     });
 
 
-    /**
-     * =============================================
-     * ROUTES CONSOMMATEUR + GROSSISTE
-     * =============================================
-     */
+    // =============================================
+    // CONSOMMATEUR + GROSSISTE
+    // =============================================
     Route::middleware('role:consommateur,grossiste')->group(function () {
         Route::post('/commandes',               [CommandeController::class, 'store']);
         Route::get('/mes-commandes',            [CommandeController::class, 'mesCommandes']);

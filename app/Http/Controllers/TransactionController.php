@@ -24,9 +24,7 @@ class TransactionController extends Controller
             'commande',
             'acheteur:id,nom,prenom,email',
             'producteur:id,nom,prenom,email',
-        ])
-        ->orderBy('date_transaction', 'desc')
-        ->get();
+        ])->orderBy('date_transaction', 'desc')->get();
 
         return response()->json($transactions);
     }
@@ -45,10 +43,7 @@ class TransactionController extends Controller
     public function mesTransactions()
     {
         $transactions = Transaction::where('acheteur_id', Auth::id())
-            ->with([
-                'commande',
-                'producteur:id,nom,prenom,email',
-            ])
+            ->with(['commande', 'producteur:id,nom,prenom,email'])
             ->orderBy('date_transaction', 'desc')
             ->get();
 
@@ -56,7 +51,8 @@ class TransactionController extends Controller
     }
 
     /**
-     * ✅ Initier un paiement FedaPay
+     * ✅ Préparer le paiement — retourne public_key + montant au frontend
+     *    Le widget FedaPay JS crée la transaction directement (mode direct)
      */
     public function initierPaiement(Request $request, $commandeId)
     {
@@ -68,19 +64,37 @@ class TransactionController extends Controller
 
         if ($commande->statut !== 'en_attente') {
             return response()->json([
-                'message' => 'Cette commande ne peut plus être payée (statut: ' . $commande->statut . ')'
+                'message' => 'Commande non payable (statut: ' . $commande->statut . ')'
             ], 400);
         }
 
-        // Vérifier si transaction déjà existante
-        $transactionExistante = Transaction::where('commande_id', $commandeId)
+        // ✅ Conversion robuste du montant PostgreSQL
+        $montantRaw = $commande->getRawOriginal('montant') ?? $commande->montant;
+        $montantStr = preg_replace('/[^\d.]/', '', strval($montantRaw));
+        $montant    = intval(round(floatval($montantStr)));
+
+        // Fallback prix * quantite
+        if ($montant <= 0 && $commande->produit) {
+            $prix     = floatval(preg_replace('/[^\d.]/', '', strval($commande->produit->prix ?? 0)));
+            $quantite = floatval($commande->quantite ?? 1);
+            $montant  = intval(round($prix * $quantite));
+        }
+
+        if ($montant <= 0) {
+            return response()->json([
+                'message' => 'Montant invalide: "' . $montantRaw . '"'
+            ], 400);
+        }
+
+        // Créer transaction locale en attente
+        $transactionLocale = Transaction::where('commande_id', $commandeId)
             ->where('statut', 'en_attente')
             ->first();
 
-        if (!$transactionExistante) {
-            $transactionExistante = Transaction::create([
+        if (!$transactionLocale) {
+            $transactionLocale = Transaction::create([
                 'date_transaction' => now(),
-                'montant'          => $commande->montant,
+                'montant'          => $montant,
                 'type'             => 'paiement',
                 'statut'           => 'en_attente',
                 'commande_id'      => $commande->id,
@@ -89,48 +103,52 @@ class TransactionController extends Controller
             ]);
         }
 
-        try {
-            $this->setupFedaPay();
+        // ✅ Retourner les infos au frontend — le widget JS gère la suite
+        return response()->json([
+            'montant'        => $montant,
+            'description'    => 'Commande #' . $commande->id . ' - AgriConnect Togo',
+            'transaction_id' => $transactionLocale->id,
+            'public_key'     => (string) config('services.fedapay.public_key'),
+            'customer'       => [
+                'firstname' => $commande->acheteur->prenom ?? 'Client',
+                'lastname'  => $commande->acheteur->nom    ?? 'AgriConnect',
+                'email'     => $commande->acheteur->email  ?? '',
+                'phone'     => preg_replace('/\D/', '', $commande->acheteur->telephone ?? '00000000'),
+            ],
+        ]);
+    }
 
-            // ✅ Montant converti proprement en entier
-            $montant     = (int) round((float) $commande->montant);
-            $description = 'Paiement commande #' . $commande->id
-                         . ' - ' . ($commande->produit->nom ?? 'Produit AgriConnect');
+    /**
+     * ✅ Confirmer après paiement réussi via widget JS
+     */
+    public function confirmerPaiement(Request $request, $commandeId)
+    {
+        $commande = Commande::with('produit')->findOrFail($commandeId);
 
-            $fedaTx = FedaTransaction::create([
-                'description'  => $description,
-                'amount'       => $montant,
-                'currency'     => ['iso' => 'XOF'],
-                'callback_url' => config('app.frontend_url', 'http://localhost:5173') . '/paiement/callback',
-                'customer'     => [
-                    'firstname' => $commande->acheteur->prenom ?? 'Client',
-                    'lastname'  => $commande->acheteur->nom   ?? 'AgriConnect',
-                    'email'     => $commande->acheteur->email,
-                    'phone_number' => [
-                        'number'  => $commande->acheteur->telephone ?? '00000000',
-                        'country' => 'TG',
-                    ],
-                ],
-            ]);
-
-            $token = $fedaTx->generateToken();
-
-            $transactionExistante->update([
-                'fedapay_id' => $fedaTx->id,
-            ]);
-
-            return response()->json([
-                'message'        => 'Transaction FedaPay créée',
-                'token'          => $token->token,
-                'transaction_id' => $transactionExistante->id,
-                'public_key'     => config('services.fedapay.public_key'),
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Erreur FedaPay : ' . $e->getMessage()
-            ], 500);
+        if ($commande->acheteur_id !== Auth::id()) {
+            return response()->json(['message' => 'Non autorisé'], 403);
         }
+
+        $fedapayId = $request->input('fedapay_transaction_id');
+
+        $transaction = Transaction::updateOrCreate(
+            ['commande_id' => $commandeId, 'acheteur_id' => Auth::id()],
+            [
+                'date_transaction' => now(),
+                'montant'          => $commande->montant,
+                'type'             => 'paiement',
+                'statut'           => 'validee',
+                'fedapay_id'       => (string) $fedapayId,
+                'producteur_id'    => $commande->produit->producteur_id,
+            ]
+        );
+
+        $commande->update(['statut' => 'validee']);
+
+        return response()->json([
+            'message'     => 'Paiement confirmé',
+            'transaction' => $transaction,
+        ]);
     }
 
     /**
@@ -155,19 +173,15 @@ class TransactionController extends Controller
         switch ($eventType) {
             case 'transaction.approved':
                 $transaction->update(['statut' => 'validee']);
-                Commande::where('id', $transaction->commande_id)
-                    ->update(['statut' => 'validee']);
+                Commande::where('id', $transaction->commande_id)->update(['statut' => 'validee']);
                 break;
-
             case 'transaction.canceled':
             case 'transaction.declined':
                 $transaction->update(['statut' => 'echouee']);
                 break;
-
             case 'transaction.refunded':
                 $transaction->update(['statut' => 'remboursee']);
-                Commande::where('id', $transaction->commande_id)
-                    ->update(['statut' => 'annulee']);
+                Commande::where('id', $transaction->commande_id)->update(['statut' => 'annulee']);
                 break;
         }
 
@@ -192,16 +206,13 @@ class TransactionController extends Controller
             try {
                 $this->setupFedaPay();
                 $fedaTx = FedaTransaction::retrieve($transaction->fedapay_id);
-
                 if ($fedaTx->status === 'approved') {
                     $transaction->update(['statut' => 'validee']);
                     Commande::where('id', $commandeId)->update(['statut' => 'validee']);
                 } elseif (in_array($fedaTx->status, ['canceled', 'declined'])) {
                     $transaction->update(['statut' => 'echouee']);
                 }
-            } catch (\Exception $e) {
-                // On ignore, on retourne le statut actuel
-            }
+            } catch (\Exception $e) {}
         }
 
         return response()->json([
@@ -240,8 +251,8 @@ class TransactionController extends Controller
         ]);
 
         return response()->json([
-            'message'     => 'Statut de la transaction mis à jour',
-            'transaction' => $transaction
+            'message'     => 'Statut mis à jour',
+            'transaction' => $transaction,
         ]);
     }
 }

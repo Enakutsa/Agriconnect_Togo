@@ -26,6 +26,20 @@ const STATUTS_TX = {
     remboursee: { text: 'Remboursée', color: '#9333ea', bg: '#faf5ff' },
 };
 
+let fedaPayLoaded = false;
+const loadFedaPay = () => {
+    if (fedaPayLoaded || document.getElementById('fedapay-script')) {
+        fedaPayLoaded = true;
+        return;
+    }
+    const script = document.createElement('script');
+    script.id    = 'fedapay-script';
+    script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+    script.async = false;
+    document.head.appendChild(script);
+    fedaPayLoaded = true;
+};
+
 export default function GrossisteStats() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -43,25 +57,12 @@ export default function GrossisteStats() {
     const [planLoading, setPlanLoading] = useState(false);
     const [planDone,    setPlanDone]    = useState(false);
 
-    // ✅ Charger le script FedaPay
     useEffect(() => {
-        const script = document.createElement('script');
-        script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
-        script.async = true;
-        document.body.appendChild(script);
-        return () => {
-            if (document.body.contains(script)) {
-                document.body.removeChild(script);
-            }
-        };
-    }, []);
-
-    useEffect(() => {
+        loadFedaPay();
         commandeService.mesCommandes()
             .then(r => setCommandes(Array.isArray(r.data) ? r.data : []))
             .catch(() => setCommandes([]))
             .finally(() => setLoadingCmd(false));
-
         transactionService.mesTransactions()
             .then(r => setTransactions(Array.isArray(r.data) ? r.data : []))
             .catch(() => setTransactions([]))
@@ -74,44 +75,68 @@ export default function GrossisteStats() {
         navigate('/login');
     };
 
-    // ✅ Payer une commande via FedaPay
+    // ✅ Payer via FedaPay — mode direct (amount + description)
     const handlePayer = async (commande) => {
         setPayantId(commande.id);
         try {
             const res = await paiementService.initier(commande.id);
-            const { token, public_key } = res.data;
+            const { montant, description, public_key, customer } = res.data;
 
+            if (!montant || !public_key) {
+                alert('❌ Réponse invalide du serveur.');
+                setPayantId(null);
+                return;
+            }
+
+            const wait = (ms) => new Promise(r => setTimeout(r, ms));
+            let tries = 0;
+            while (!window.FedaPay && tries < 30) {
+                await wait(300);
+                tries++;
+            }
+
+            if (!window.FedaPay) {
+                alert('❌ FedaPay non chargé. Rechargez la page.');
+                setPayantId(null);
+                return;
+            }
+
+            // ✅ Mode direct : amount + description (plus de token)
             window.FedaPay.init({
-                public_key,
-                transaction: { token },
-                onComplete: async (transaction) => {
-                    if (transaction.reason === 'CHECKOUT COMPLETE') {
+                public_key  : String(public_key),
+                transaction : {
+                    amount      : montant,
+                    description : String(description),
+                },
+                customer: {
+                    firstname    : customer?.firstname || '',
+                    lastname     : customer?.lastname  || '',
+                    email        : customer?.email     || '',
+                    phone_number : {
+                        number  : customer?.phone || '00000000',
+                        country : 'TG',
+                    },
+                },
+                onComplete: async (resp) => {
+                    if (resp.reason === 'CHECKOUT COMPLETE') {
                         try {
-                            const verif = await paiementService.verifier(commande.id);
-                            if (verif.data.statut === 'validee') {
-                                setCommandes(prev =>
-                                    prev.map(c =>
-                                        c.id === commande.id
-                                            ? { ...c, statut: 'validee' }
-                                            : c
-                                    )
-                                );
-                                alert('✅ Paiement effectué avec succès !');
-                            } else {
-                                alert('⏳ Paiement en cours de traitement...');
-                            }
+                            await paiementService.confirmer(commande.id, resp.transaction?.id);
+                            setCommandes(prev =>
+                                prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
+                            );
+                            alert('✅ Paiement effectué avec succès !');
                         } catch {
-                            alert('⏳ Paiement reçu, vérification en cours...');
+                            alert('✅ Paiement reçu ! Statut mis à jour prochainement.');
                         }
                     } else {
-                        alert('❌ Paiement annulé ou échoué.');
+                        alert('❌ Paiement annulé.');
                     }
                     setPayantId(null);
                 },
             }).open();
 
         } catch (err) {
-            alert(err.response?.data?.message || 'Erreur lors de l\'initiation du paiement.');
+            alert('❌ ' + (err.response?.data?.message || 'Erreur paiement.'));
             setPayantId(null);
         }
     };
@@ -119,7 +144,6 @@ export default function GrossisteStats() {
     const cmdLivrees  = commandes.filter(c => c.statut === 'livree');
     const cmdAttente  = commandes.filter(c => c.statut === 'en_attente');
     const cmdValidees = commandes.filter(c => c.statut === 'validee');
-
     const montantTotal = cmdLivrees.reduce((s, c) => s + (Number(c.montant) || 0), 0);
     const volumeTotal  = cmdLivrees.reduce((s, c) => s + (Number(c.quantite) || 0), 0);
 
@@ -142,19 +166,15 @@ export default function GrossisteStats() {
         e.preventDefault();
         const q = planForm.produit.trim();
         if (!q) return;
-
         setPlanLoading(true);
         setPlanDone(false);
-
         try {
             const res = await produitService.rechercher(q);
             let data = [];
             if (Array.isArray(res.data))               data = res.data;
             else if (Array.isArray(res.data?.produits)) data = res.data.produits;
             else if (Array.isArray(res.data?.data))     data = res.data.data;
-
             data = data.filter(p => p.statut !== 'epuise');
-
             if (planForm.quantite) {
                 const qte = Number(planForm.quantite);
                 data = data.filter(p => p.quantite >= qte);
@@ -164,7 +184,6 @@ export default function GrossisteStats() {
                 const quantite = Number(planForm.quantite) || 1;
                 data = data.filter(p => p.prix * quantite <= budget);
             }
-
             setPlanResults(data);
             setPlanDone(true);
         } catch {
@@ -177,8 +196,6 @@ export default function GrossisteStats() {
 
     return (
         <div className="gs-layout">
-
-            {/* HEADER */}
             <header className="gs-header">
                 <div className="gs-header-inner">
                     <Link to="/" className="gs-logo">
@@ -218,19 +235,16 @@ export default function GrossisteStats() {
             </header>
 
             <main className="gs-main">
-
                 <div className="gs-breadcrumb">
                     <Link to="/grossiste" className="gs-back-link">
                         <ArrowLeft size={16} /> Retour au tableau de bord
                     </Link>
                 </div>
-
                 <div className="gs-page-title">
                     <h1>Statistiques & Planification</h1>
                     <p>Analysez vos approvisionnements et planifiez vos prochains achats</p>
                 </div>
 
-                {/* STATS */}
                 <div className="gs-stats-grid">
                     <div className="gs-stat-card">
                         <div>
@@ -277,8 +291,6 @@ export default function GrossisteStats() {
                 </div>
 
                 <div className="gs-grid">
-
-                    {/* COLONNE PRINCIPALE */}
                     <div className="gs-col-main">
                         <div className="gs-card">
                             <div className="gs-tabs">
@@ -287,11 +299,8 @@ export default function GrossisteStats() {
                                     { key: 'transactions', label: `Transactions (${transactions.length})` },
                                     { key: 'top',          label: 'Top produits' },
                                 ].map(t => (
-                                    <button
-                                        key={t.key}
-                                        onClick={() => setActiveTab(t.key)}
-                                        className={`gs-tab ${activeTab === t.key ? 'active' : ''}`}
-                                    >
+                                    <button key={t.key} onClick={() => setActiveTab(t.key)}
+                                        className={`gs-tab ${activeTab === t.key ? 'active' : ''}`}>
                                         {t.label}
                                     </button>
                                 ))}
@@ -346,14 +355,12 @@ export default function GrossisteStats() {
                                                                         {s.text}
                                                                     </span>
                                                                 </td>
-                                                                {/* ✅ Bouton Payer */}
                                                                 <td>
                                                                     {c.statut === 'en_attente' && (
                                                                         <button
                                                                             onClick={() => handlePayer(c)}
                                                                             disabled={payantId === c.id}
-                                                                            className="gs-btn-payer"
-                                                                        >
+                                                                            className="gs-btn-payer">
                                                                             <CreditCard size={13} />
                                                                             {payantId === c.id ? '...' : 'Payer'}
                                                                         </button>
@@ -461,8 +468,6 @@ export default function GrossisteStats() {
 
                     {/* COLONNE DROITE */}
                     <div className="gs-col-side">
-
-                        {/* PLANIFIER */}
                         <div className="gs-card">
                             <div className="gs-card-header">
                                 <h2>Planifier un achat</h2>
@@ -471,33 +476,24 @@ export default function GrossisteStats() {
                                 <form onSubmit={handlePlanifier} className="gs-plan-form">
                                     <div className="gs-form-group">
                                         <label>Produit recherché</label>
-                                        <input
-                                            type="text"
-                                            placeholder="Ex: maïs, tomate..."
+                                        <input type="text" placeholder="Ex: maïs, tomate..."
                                             value={planForm.produit}
                                             onChange={e => setPlanForm({...planForm, produit: e.target.value})}
-                                            required
-                                        />
+                                            required />
                                     </div>
                                     <div className="gs-form-group">
-                                        <label>Quantité souhaitée (kg) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
-                                        <input
-                                            type="number"
-                                            placeholder="Ex: 500"
+                                        <label>Quantité (kg) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
+                                        <input type="number" placeholder="Ex: 500"
                                             value={planForm.quantite}
                                             onChange={e => setPlanForm({...planForm, quantite: e.target.value})}
-                                            min="1"
-                                        />
+                                            min="1" />
                                     </div>
                                     <div className="gs-form-group">
-                                        <label>Budget maximum (FCFA) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
-                                        <input
-                                            type="number"
-                                            placeholder="Ex: 200000"
+                                        <label>Budget max (FCFA) <span style={{color:'#9ca3af', fontWeight:400}}>(optionnel)</span></label>
+                                        <input type="number" placeholder="Ex: 200000"
                                             value={planForm.budget}
                                             onChange={e => setPlanForm({...planForm, budget: e.target.value})}
-                                            min="0"
-                                        />
+                                            min="0" />
                                     </div>
                                     <button type="submit" className="gs-btn-planifier" disabled={planLoading}>
                                         <Calendar size={16} />
@@ -510,8 +506,7 @@ export default function GrossisteStats() {
                                         <p className="gs-plan-results-title">
                                             {planResults.length === 0
                                                 ? '❌ Aucune offre correspondante'
-                                                : `✅ ${planResults.length} offre(s) trouvée(s)`
-                                            }
+                                                : `✅ ${planResults.length} offre(s) trouvée(s)`}
                                         </p>
                                         {planResults.map(p => (
                                             <div key={p.id} className="gs-plan-result-item">
@@ -539,7 +534,6 @@ export default function GrossisteStats() {
                             </div>
                         </div>
 
-                        {/* RÉSUMÉ COMMANDES */}
                         <div className="gs-card">
                             <div className="gs-card-header">
                                 <h2>Résumé commandes</h2>
