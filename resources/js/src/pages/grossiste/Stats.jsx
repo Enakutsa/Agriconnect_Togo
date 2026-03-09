@@ -357,13 +357,10 @@ export default function GrossisteStats() {
                                                                 </td>
                                                                 <td>
                                                                     {c.statut === 'en_attente' && (
-                                                                        <button
-                                                                            onClick={() => handlePayer(c)}
-                                                                            disabled={payantId === c.id}
-                                                                            className="gs-btn-payer">
+                                                                        <Link to={`/paiement/${c.id}`} className="gs-btn-payer">
                                                                             <CreditCard size={13} />
-                                                                            {payantId === c.id ? '...' : 'Payer'}
-                                                                        </button>
+                                                                            Payer
+                                                                        </Link>
                                                                     )}
                                                                 </td>
                                                             </tr>

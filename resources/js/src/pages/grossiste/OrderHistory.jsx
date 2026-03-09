@@ -83,9 +83,9 @@ export default function GrossisteStats() {
         setPayantId(commande.id);
         try {
             const res = await paiementService.initier(commande.id);
-            const { token, public_key } = res.data;
+            const { montant, description, public_key, customer } = res.data;
 
-            if (!token || !public_key) {
+            if (!montant || !public_key) {
                 alert('❌ Réponse invalide du serveur.');
                 setPayantId(null);
                 return;
@@ -105,22 +105,31 @@ export default function GrossisteStats() {
             }
 
             window.FedaPay.init({
-                public_key : String(public_key),
-                transaction: { token: String(token) },
-                onComplete : async (transaction) => {
-                    if (transaction.reason === 'CHECKOUT COMPLETE') {
+                public_key  : String(public_key),
+                environment : 'sandbox',
+                transaction : {
+                    amount      : montant,
+                    description : String(description),
+                },
+                customer: {
+                    firstname    : customer?.firstname || '',
+                    lastname     : customer?.lastname  || '',
+                    email        : customer?.email     || '',
+                    phone_number : {
+                        number  : customer?.phone || '97000000',
+                        country : 'TG',
+                    },
+                },
+                onComplete : async (resp) => {
+                    if (resp.reason === 'CHECKOUT COMPLETE') {
                         try {
-                            const verif = await paiementService.verifier(commande.id);
-                            if (verif.data.statut === 'validee') {
-                                setCommandes(prev =>
-                                    prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
-                                );
-                                alert('✅ Paiement effectué avec succès !');
-                            } else {
-                                alert('⏳ Paiement en cours de traitement...');
-                            }
+                            await paiementService.confirmer(commande.id, resp.transaction?.id);
+                            setCommandes(prev =>
+                                prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
+                            );
+                            alert('✅ Paiement effectué avec succès !');
                         } catch {
-                            alert('⏳ Paiement reçu, vérification en cours...');
+                            alert('✅ Paiement reçu ! Statut mis à jour prochainement.');
                         }
                     } else {
                         alert('❌ Paiement annulé.');

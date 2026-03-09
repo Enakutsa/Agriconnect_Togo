@@ -24,6 +24,7 @@ import GrossisteOrderHistory from '../pages/grossiste/OrderHistory';
 import GrossisteStats        from '../pages/grossiste/Stats';               // ✅ NEW
 
 import Profile               from '../pages/Profile';
+import Paiement              from '../pages/Paiement';
 import NotFound              from '../pages/NotFound';
 
 export default function AppRoutes() {
@@ -102,6 +103,13 @@ export default function AppRoutes() {
                 </PrivateRoute>
             } />
 
+            {/* ── Paiement ── */}
+            <Route path="/paiement/:commandeId" element={
+                <PrivateRoute roles={['consommateur', 'grossiste']}>
+                    <Paiement />
+                </PrivateRoute>
+            } />
+
             {/* ── Profil ── */}
             <Route path="/profil" element={
                 <PrivateRoute roles={['producteur', 'consommateur', 'grossiste']}>
@@ -113,5 +121,8 @@ export default function AppRoutes() {
             <Route path="*" element={<NotFound />} />
 
         </Routes>
+
+
+
     );
 }

@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ✅ PAIEMENT FEDAPAY
     Route::post('/paiement/initier/{commande_id}',   [TransactionController::class, 'initierPaiement']);
     Route::post('/paiement/confirmer/{commande_id}', [TransactionController::class, 'confirmerPaiement']);
+    Route::post('/paiement/livraison/{commande_id}', [TransactionController::class, 'payerLivraison']);
     Route::get('/paiement/verifier/{commande_id}',   [TransactionController::class, 'verifierPaiement']);
 
 

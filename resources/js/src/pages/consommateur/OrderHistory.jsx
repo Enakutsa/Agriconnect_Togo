@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Package, Calendar, DollarSign, LogOut, Menu, X, Trash2, CreditCard } from 'lucide-react';
 import commandeService from '../../services/commande.service';
-import paiementService from '../../services/paiement.service';
 import authService     from '../../services/auth.service';
 import { useAuth }     from '../../hooks/useAuth';
 import '../../assets/styles/pages/orderhistory.css';
@@ -33,20 +32,6 @@ const STATUTS = {
     annulee:    { text: 'Annulée',    color: '#dc2626', bg: '#fef2f2' },
 };
 
-let fedaPayLoaded = false;
-const loadFedaPay = () => {
-    if (fedaPayLoaded || document.getElementById('fedapay-script')) {
-        fedaPayLoaded = true;
-        return;
-    }
-    const script  = document.createElement('script');
-    script.id     = 'fedapay-script';
-    script.src    = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
-    script.async  = false;
-    document.head.appendChild(script);
-    fedaPayLoaded = true;
-};
-
 export default function OrderHistory() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -56,83 +41,14 @@ export default function OrderHistory() {
     const [activeTab,    setActiveTab]    = useState('all');
     const [annulantId,   setAnnulantId]   = useState(null);
     const [supprimantId, setSupprimantId] = useState(null);
-    const [payantId,     setPayantId]     = useState(null);
     const [menuOpen,     setMenuOpen]     = useState(false);
 
     useEffect(() => {
-        loadFedaPay();
         commandeService.mesCommandes()
             .then(res => setCommandes(Array.isArray(res.data) ? res.data : []))
             .catch(() => setCommandes([]))
             .finally(() => setLoading(false));
     }, []);
-
-    // ✅ Payer via FedaPay — mode direct (amount + description)
-    const handlePayer = async (commande) => {
-        setPayantId(commande.id);
-        try {
-            const res = await paiementService.initier(commande.id);
-            const { montant, description, public_key, customer } = res.data;
-
-            if (!montant || !public_key) {
-                alert('❌ Réponse invalide du serveur.');
-                setPayantId(null);
-                return;
-            }
-
-            // Attendre que FedaPay soit chargé
-            const wait = (ms) => new Promise(r => setTimeout(r, ms));
-            let tries = 0;
-            while (!window.FedaPay && tries < 30) {
-                await wait(300);
-                tries++;
-            }
-
-            if (!window.FedaPay) {
-                alert('❌ FedaPay non chargé. Rechargez la page.');
-                setPayantId(null);
-                return;
-            }
-
-            // ✅ Mode direct : amount + description (pas de token)
-            window.FedaPay.init({
-                public_key  : String(public_key),
-                transaction : {
-                    amount      : montant,
-                    description : String(description),
-                },
-                customer: {
-                    firstname    : customer?.firstname || '',
-                    lastname     : customer?.lastname  || '',
-                    email        : customer?.email     || '',
-                    phone_number : {
-                        number  : customer?.phone || '00000000',
-                        country : 'TG',
-                    },
-                },
-                onComplete: async (resp) => {
-                    if (resp.reason === 'CHECKOUT COMPLETE') {
-                        try {
-                            await paiementService.confirmer(commande.id, resp.transaction?.id);
-                            setCommandes(prev =>
-                                prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
-                            );
-                            alert('✅ Paiement effectué avec succès !');
-                        } catch {
-                            alert('✅ Paiement reçu ! Statut mis à jour prochainement.');
-                        }
-                    } else {
-                        alert('❌ Paiement annulé.');
-                    }
-                    setPayantId(null);
-                },
-            }).open();
-
-        } catch (err) {
-            alert('❌ ' + (err.response?.data?.message || 'Erreur paiement.'));
-            setPayantId(null);
-        }
-    };
 
     const handleAnnuler = async (id) => {
         if (!confirm('Voulez-vous vraiment annuler cette commande ?')) return;
@@ -170,14 +86,13 @@ export default function OrderHistory() {
         annulee:    commandes.filter(c => c.statut === 'annulee'),
     };
 
-    const montantTotal = commandes
-        .filter(c => c.statut !== 'annulee')
-        .reduce((sum, c) => sum + getMontant(c), 0);
-
-    const displayed = filtered[activeTab] || commandes;
+    const displayed   = filtered[activeTab] || commandes;
+    const montantTotal = commandes.reduce((sum, c) => sum + getMontant(c), 0);
 
     return (
         <div className="oh-layout">
+
+            {/* HEADER */}
             <header className="oh-header">
                 <div className="oh-header-inner">
                     <Link to="/" className="oh-logo">
@@ -188,10 +103,10 @@ export default function OrderHistory() {
                         </div>
                     </Link>
                     <nav className="oh-nav">
-                        <Link to="/consommateur"  className="oh-nav-link">Tableau de bord</Link>
-                        <Link to="/produits"      className="oh-nav-link">Produits</Link>
+                        <Link to="/consommateur" className="oh-nav-link">Tableau de bord</Link>
+                        <Link to="/produits"     className="oh-nav-link">Produits</Link>
                         <Link to="/mes-commandes" className="oh-nav-link active">Mes commandes</Link>
-                        <Link to="/profil"        className="oh-nav-link">Profil</Link>
+                        <Link to="/profil"       className="oh-nav-link">Profil</Link>
                     </nav>
                     <div className="oh-header-actions">
                         <span className="oh-user-name">👤 {user?.prenom} {user?.nom}</span>
@@ -225,6 +140,7 @@ export default function OrderHistory() {
                     <p>Consultez l'historique de vos achats et suivez vos commandes</p>
                 </div>
 
+                {/* STATS */}
                 <div className="oh-stats-grid">
                     <div className="oh-stat-card">
                         <div>
@@ -257,6 +173,7 @@ export default function OrderHistory() {
                     </div>
                 </div>
 
+                {/* LISTE */}
                 <div className="oh-card">
                     <div className="oh-tabs">
                         {[
@@ -316,13 +233,12 @@ export default function OrderHistory() {
                                                         <Link to={`/produits/${c.produit_id}`} className="oh-btn-voir">
                                                             Voir le produit
                                                         </Link>
+                                                        {/* ✅ Bouton payer → redirige vers page paiement */}
                                                         {c.statut === 'en_attente' && (
-                                                            <button onClick={() => handlePayer(c)}
-                                                                disabled={payantId === c.id}
-                                                                className="oh-btn-payer">
+                                                            <Link to={`/paiement/${c.id}`} className="oh-btn-payer">
                                                                 <CreditCard size={14} />
-                                                                {payantId === c.id ? 'Chargement...' : 'Payer'}
-                                                            </button>
+                                                                Payer maintenant
+                                                            </Link>
                                                         )}
                                                         {c.statut === 'en_attente' && (
                                                             <button onClick={() => handleAnnuler(c.id)}

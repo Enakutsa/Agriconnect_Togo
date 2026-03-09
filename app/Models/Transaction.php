@@ -19,6 +19,7 @@ class Transaction extends Model
         'commande_id',
         'acheteur_id',
         'producteur_id',
+        'fedapay_id',
     ];
 
     // Relations

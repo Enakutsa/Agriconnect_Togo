@@ -28,9 +28,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'fedapay' => [
-    'secret_key' => env('FEDAPAY_SECRET_KEY'),
+  'fedapay' => [
     'public_key' => env('FEDAPAY_PUBLIC_KEY'),
+    'secret_key' => env('FEDAPAY_SECRET_KEY'),
     'env'        => env('FEDAPAY_ENV', 'sandbox'),
 ],
 

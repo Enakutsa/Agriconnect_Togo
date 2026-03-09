@@ -51,6 +51,44 @@ class TransactionController extends Controller
     }
 
     /**
+     * ✅ Payer à la livraison — confirme la commande sans paiement en ligne
+     */
+    public function payerLivraison(Request $request, $commandeId)
+    {
+        $commande = Commande::with('produit')->findOrFail($commandeId);
+
+        if ($commande->acheteur_id !== Auth::id()) {
+            return response()->json(['message' => 'Action non autorisée'], 403);
+        }
+
+        if ($commande->statut !== 'en_attente') {
+            return response()->json([
+                'message' => 'Commande non payable (statut: ' . $commande->statut . ')'
+            ], 400);
+        }
+
+        // Créer une transaction "paiement à la livraison"
+        $transaction = Transaction::updateOrCreate(
+            ['commande_id' => $commandeId, 'acheteur_id' => Auth::id()],
+            [
+                'date_transaction' => now(),
+                'montant'          => $commande->montant,
+                'type'             => 'livraison',
+                'statut'           => 'en_attente',
+                'producteur_id'    => $commande->produit->producteur_id,
+            ]
+        );
+
+        // Valider la commande directement
+        $commande->update(['statut' => 'validee']);
+
+        return response()->json([
+            'message'     => 'Commande confirmée. Paiement à la livraison.',
+            'transaction' => $transaction,
+        ]);
+    }
+
+    /**
      * ✅ Préparer le paiement — retourne public_key + montant au frontend
      *    Le widget FedaPay JS crée la transaction directement (mode direct)
      */
