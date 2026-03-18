@@ -7,6 +7,13 @@ import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/publishproduct.css';
 
 const CATEGORIES = ['céréales', 'légumes', 'fruits', 'tubercules', 'légumineuses'];
+const UNITES = [
+    { value: 'kg',     label: 'Kilogramme (kg)' },
+    { value: 'litre',  label: 'Litre (L)' },
+    { value: 'panier', label: 'Panier' },
+    { value: 'sac',    label: 'Sac' },
+    { value: 'tas',    label: 'Tas' },
+];
 const MARCHES = [
     'Marché de Lomé - Maritime',
     'Marché d\'Atakpamé - Plateaux',
@@ -29,6 +36,7 @@ export default function PublishProduct() {
     const [formData, setFormData] = useState({
         nom:         '',
         categorie:   '',
+        unite:       'kg',
         prix:        '',
         quantite:    '',
         marche:      '',
@@ -70,6 +78,7 @@ export default function PublishProduct() {
         try {
             const data = new FormData();
             data.append('nom',         formData.nom);
+            data.append('unite',       formData.unite);
             data.append('categorie',   formData.categorie);
             data.append('prix',        formData.prix);
             data.append('quantite',    formData.quantite);
@@ -226,37 +235,57 @@ export default function PublishProduct() {
                                 </div>
                             </div>
 
+                            {/* UNITE */}
+                            <div className="pp-form-group">
+                                <label className="pp-label" htmlFor="unite">Unité de mesure *</label>
+                                <select
+                                    id="unite"
+                                    name="unite"
+                                    value={formData.unite}
+                                    onChange={handleChange}
+                                    required
+                                    className="pp-select"
+                                >
+                                    {UNITES.map(u => (
+                                        <option key={u.value} value={u.value}>{u.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+
                             {/* PRIX + QUANTITE */}
                             <div className="pp-row-2">
                                 <div className="pp-form-group">
-                                    <label className="pp-label" htmlFor="prix">Prix unitaire (FCFA / kg) *</label>
+                                    <label className="pp-label" htmlFor="prix">Prix unitaire (FCFA / {formData.unite}) *</label>
                                     <input
                                         id="prix"
                                         name="prix"
                                         type="number"
-                                        min="1"
+                                        min="0"
+                                        step="0.01"
                                         placeholder="Ex: 250"
                                         value={formData.prix}
                                         onChange={handleChange}
                                         required
                                         className="pp-input"
                                     />
-                                    <p className="pp-hint">Prix par kilogramme</p>
+                                    <p className="pp-hint">Prix par {formData.unite}</p>
                                 </div>
 
                                 <div className="pp-form-group">
-                                    <label className="pp-label" htmlFor="quantite">Quantité disponible (kg) *</label>
+                                    <label className="pp-label" htmlFor="quantite">Quantité disponible ({formData.unite}) *</label>
                                     <input
                                         id="quantite"
                                         name="quantite"
                                         type="number"
-                                        min="1"
+                                        min="0"
+                                        step="0.5"
                                         placeholder="Ex: 500"
                                         value={formData.quantite}
                                         onChange={handleChange}
                                         required
                                         className="pp-input"
                                     />
+                                    <p className="pp-hint">Ex: 5.5 accepté</p>
                                 </div>
                             </div>
 
@@ -352,11 +381,11 @@ export default function PublishProduct() {
                                         )}
                                         <div className="pp-recap-item">
                                             <span>Prix</span>
-                                            <strong>{Number(formData.prix).toLocaleString()} FCFA / kg</strong>
+                                            <strong>{Number(formData.prix).toLocaleString()} FCFA / {formData.unite}</strong>
                                         </div>
                                         <div className="pp-recap-item">
                                             <span>Quantité</span>
-                                            <strong>{formData.quantite} kg</strong>
+                                            <strong>{formData.quantite} {formData.unite}</strong>
                                         </div>
                                         {formData.marche && (
                                             <div className="pp-recap-item">

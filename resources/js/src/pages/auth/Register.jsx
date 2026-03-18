@@ -19,6 +19,9 @@ const MARCHES = [
     'Marché de Mango - Savanes',
 ];
 
+// ✅ Regex email strict : oblige un domaine avec extension (.com, .fr, .org etc.)
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+
 export default function Register() {
     const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
@@ -44,6 +47,12 @@ export default function Register() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+
+        // ✅ Validation email strict côté frontend
+        if (!EMAIL_REGEX.test(formData.email)) {
+            setError('Veuillez saisir une adresse email valide (ex: exemple@gmail.com).');
+            return;
+        }
 
         if (formData.mot_de_passe !== formData.mot_de_passe_confirmation) {
             setError('Les mots de passe ne correspondent pas.');
@@ -108,7 +117,21 @@ export default function Register() {
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="email">Email *</label>
-                            <input id="email" name="email" type="email" placeholder="exemple@email.com" value={formData.email} onChange={handleChange} required />
+                            <input
+                                id="email"
+                                name="email"
+                                type="text"
+                                placeholder="exemple@gmail.com"
+                                value={formData.email}
+                                onChange={handleChange}
+                                required
+                            />
+                            {/* ✅ Message d'aide en temps réel */}
+                            {formData.email && !EMAIL_REGEX.test(formData.email) && (
+                                <small style={{color:'#dc2626'}}>
+                                    Email invalide. Exemple : exemple@gmail.com
+                                </small>
+                            )}
                         </div>
                         <div className="form-group">
                             <label htmlFor="telephone">Téléphone *</label>
@@ -116,7 +139,7 @@ export default function Register() {
                         </div>
                     </div>
 
-                    {/* Localisation - Liste déroulante */}
+                    {/* Localisation */}
                     <div className="form-group">
                         <label htmlFor="localisation">Marché / Localisation *</label>
                         <select id="localisation" name="localisation" value={formData.localisation} onChange={handleChange} required>

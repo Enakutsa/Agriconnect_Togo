@@ -346,7 +346,7 @@ export default function GrossisteStats() {
                                                                 <td className="gs-td-sub">
                                                                     {c.produit?.producteur?.prenom} {c.produit?.producteur?.nom}
                                                                 </td>
-                                                                <td>{c.quantite} kg</td>
+                                                                <td>{c.quantite} {c.produit?.unite || 'kg'}</td>
                                                                 <td className="gs-td-prix">
                                                                     {Number(c.montant || 0).toLocaleString()} FCFA
                                                                 </td>
@@ -455,7 +455,7 @@ export default function GrossisteStats() {
                                                     <div className="gs-top-info">
                                                         <p className="gs-top-nom">{p.nom}</p>
                                                         <p className="gs-top-detail">
-                                                            {p.count} commande{p.count > 1 ? 's' : ''} — {p.quantite} kg
+                                                            {p.count} commande{p.count > 1 ? 's' : ''} — {p.quantite} {p.unite || 'kg'}
                                                         </p>
                                                     </div>
                                                     <div className="gs-top-montant">
@@ -517,7 +517,7 @@ export default function GrossisteStats() {
                                                 <div>
                                                     <p className="gs-plan-nom">{p.nom}</p>
                                                     <p className="gs-plan-detail">
-                                                        {p.quantite} kg — {Number(p.prix).toLocaleString()} FCFA/kg
+                                                        {p.quantite} {p.unite || 'kg'} — {Number(p.prix).toLocaleString()} FCFA/{p.unite || 'kg'}
                                                     </p>
                                                     <p className="gs-plan-marche">📍 {p.marche}</p>
                                                     {planForm.quantite && (

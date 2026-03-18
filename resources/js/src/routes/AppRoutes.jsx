@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import PrivateRoute          from '../components/PrivateRoute';
 import { useAuth }           from '../hooks/useAuth';
 
@@ -12,7 +12,9 @@ import ResetPassword         from '../pages/auth/ResetPassword';
 import ProducteurDashboard   from '../pages/producteur/Dashboard';
 import PublishProduct        from '../pages/producteur/PublishProduct';
 import EditProduct           from '../pages/producteur/EditProduct';
-import SalesHistory          from '../pages/producteur/SalesHistory';       // ✅ NEW
+import SalesHistory          from '../pages/producteur/SalesHistory';
+import StockManager          from '../pages/producteur/StockManager';
+import CommandesRecues        from '../pages/producteur/CommandesRecues';       // ✅ NEW
 
 import ConsommateurDashboard from '../pages/consommateur/Dashboard';
 import ProductList           from '../pages/consommateur/ProductList';
@@ -26,6 +28,15 @@ import GrossisteStats        from '../pages/grossiste/Stats';               // �
 import Profile               from '../pages/Profile';
 import Paiement              from '../pages/Paiement';
 import NotFound              from '../pages/NotFound';
+
+// ✅ Guard qui sauvegarde l'URL avant de rediriger vers login
+function ProductDetailsGuard({ user }) {
+    const location = useLocation();
+    if (!user) {
+        return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+    return <ProductDetails />;
+}
 
 export default function AppRoutes() {
     const { user } = useAuth();
@@ -47,9 +58,7 @@ export default function AppRoutes() {
             {/* ── Produits publics ── */}
             <Route path="/produits"     element={<ProductList />} />
             <Route path="/produits/:id" element={
-                user
-                    ? <ProductDetails />
-                    : <Navigate to="/login" replace />
+                <ProductDetailsGuard user={user} />
             } />
 
             {/* ── Producteur ── */}
@@ -68,9 +77,19 @@ export default function AppRoutes() {
                     <EditProduct />
                 </PrivateRoute>
             } />
-            <Route path="/producteur/ventes" element={        // ✅ NEW
+            <Route path="/producteur/ventes" element={
                 <PrivateRoute roles={['producteur']}>
                     <SalesHistory />
+                </PrivateRoute>
+            } />
+            <Route path="/producteur/stock" element={
+                <PrivateRoute roles={['producteur']}>
+                    <StockManager />
+                </PrivateRoute>
+            } />
+            <Route path="/producteur/commandes" element={
+                <PrivateRoute roles={['producteur']}>
+                    <CommandesRecues />
                 </PrivateRoute>
             } />
 

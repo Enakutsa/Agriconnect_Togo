@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
 import '../../assets/styles/pages/otp.css';
 
 export default function Otp() {
-    const navigate = useNavigate();
+    const navigate  = useNavigate();
+    const location  = useLocation();
     const { login } = useAuth();
-    const [otp, setOtp] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+
+    const [otp,       setOtp]       = useState('');
+    const [loading,   setLoading]   = useState(false);
+    const [resending, setResending] = useState(false);
+    const [error,     setError]     = useState('');
     const [resendMsg, setResendMsg] = useState('');
 
     const email = localStorage.getItem('otp_email');
@@ -27,38 +30,53 @@ export default function Otp() {
         try {
             const res = await authService.verifyOtp({ email, otp });
 
-            // Connexion → stocke user + token
+            // ✅ Connexion → stocke user + token
             login(res.data.utilisateur, res.data.token);
 
-            // Nettoie localStorage
+            // ✅ Nettoie localStorage
             localStorage.removeItem('otp_email');
-            localStorage.removeItem('otp_user_id');
 
-            // Redirection selon le rôle
+            // ✅ Priorité 1 : URL sauvegardée depuis Home.jsx (bouton "Voir détails")
+            const redirectFromStorage = localStorage.getItem('redirect_after_login');
+            if (redirectFromStorage) {
+                localStorage.removeItem('redirect_after_login');
+                navigate(redirectFromStorage, { replace: true });
+                return;
+            }
+
+            // ✅ Priorité 2 : state transmis par Login.jsx (depuis PrivateRoute)
+            const fromState = location.state?.from?.pathname || location.state?.from;
+            if (fromState && fromState !== '/login' && fromState !== '/otp') {
+                navigate(fromState, { replace: true });
+                return;
+            }
+
+            // ✅ Priorité 3 : redirection par défaut selon le rôle
             const role = res.data.utilisateur.role;
-            if (role === 'producteur') navigate('/producteur');
+            if (role === 'producteur')        navigate('/producteur');
             else if (role === 'consommateur') navigate('/consommateur');
-            else if (role === 'grossiste') navigate('/grossiste');
+            else if (role === 'grossiste')    navigate('/grossiste');
             else navigate('/login');
 
         } catch (err) {
-            setError(err.response?.data?.message || 'Code OTP invalide.');
+            setError(err.response?.data?.message || 'Code OTP invalide ou expiré.');
         } finally {
             setLoading(false);
         }
     };
 
+    // ✅ Renvoyer OTP sans mot de passe
     const handleResend = async () => {
         setResendMsg('');
         setError('');
+        setResending(true);
         try {
-            await authService.login({
-                email,
-                mot_de_passe: localStorage.getItem('otp_pwd') || '',
-            });
+            await authService.login({ email });
             setResendMsg('✅ Un nouveau code a été envoyé à votre email.');
         } catch {
             setResendMsg('✅ Si votre compte existe, un nouveau code a été envoyé.');
+        } finally {
+            setResending(false);
         }
     };
 
@@ -72,15 +90,13 @@ export default function Otp() {
                         Entrez le code à 6 chiffres envoyé à<br />
                         <strong>{email}</strong>
                     </p>
+                    <p style={{fontSize:'0.8rem', color:'#6b7280', marginTop:'4px'}}>
+                        ⏱ Le code expire dans 2 minutes
+                    </p>
                 </div>
 
-                {error && (
-                    <div className="otp-error">⚠️ {error}</div>
-                )}
-
-                {resendMsg && (
-                    <div className="otp-success">{resendMsg}</div>
-                )}
+                {error     && <div className="otp-error">⚠️ {error}</div>}
+                {resendMsg && <div className="otp-success">{resendMsg}</div>}
 
                 <form onSubmit={handleSubmit} className="otp-form">
                     <div className="form-group">
@@ -93,6 +109,12 @@ export default function Otp() {
                             value={otp}
                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                             required
+                            autoFocus
+                            style={{
+                                textAlign: 'center',
+                                fontSize: '1.5rem',
+                                letterSpacing: '0.5rem'
+                            }}
                         />
                     </div>
 
@@ -106,8 +128,13 @@ export default function Otp() {
 
                     <p className="text-small">
                         Vous n'avez pas reçu le code ?{' '}
-                        <button type="button" className="link" onClick={handleResend}>
-                            Renvoyer
+                        <button
+                            type="button"
+                            className="link"
+                            onClick={handleResend}
+                            disabled={resending}
+                        >
+                            {resending ? 'Envoi...' : 'Renvoyer le code'}
                         </button>
                     </p>
 

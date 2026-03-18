@@ -260,7 +260,7 @@ export default function SalesHistory() {
                                                                 {c.acheteur?.role === 'grossiste' ? '🏢 Grossiste' : '🛒 Conso.'}
                                                             </span>
                                                         </td>
-                                                        <td>{c.quantite} kg</td>
+                                                        <td>{c.quantite} {c.produit?.unite || 'kg'}</td>
                                                         <td className="sh-montant">
                                                             {isNaN(montant) ? '—' : montant.toLocaleString()} FCFA
                                                         </td>
@@ -321,7 +321,7 @@ export default function SalesHistory() {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td>{p.quantite} kg</td>
+                                                    <td>{p.quantite} {p.unite || 'kg'}</td>
                                                     <td>
                                                         <span className="sh-count-badge">
                                                             {p.nbCommandes}

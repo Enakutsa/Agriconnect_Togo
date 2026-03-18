@@ -224,7 +224,7 @@ export default function Paiement() {
                                 )}
                                 <div>
                                     <p className="pmt-recap-nom">{commande?.produit?.nom}</p>
-                                    <p className="pmt-recap-qty">{commande?.quantite} kg</p>
+                                    <p className="pmt-recap-qty">{commande?.quantite} {commande?.produit?.unite || 'kg'}</p>
                                     {commande?.produit?.marche && (
                                         <p className="pmt-recap-marche">📍 {commande.produit.marche}</p>
                                     )}
@@ -233,11 +233,11 @@ export default function Paiement() {
 
                             <div className="pmt-recap-ligne">
                                 <span>Prix unitaire</span>
-                                <span>{Number(commande?.produit?.prix || 0).toLocaleString()} FCFA/kg</span>
+                                <span>{Number(commande?.produit?.prix || 0).toLocaleString()} FCFA/{commande?.produit?.unite || 'kg'}</span>
                             </div>
                             <div className="pmt-recap-ligne">
                                 <span>Quantité</span>
-                                <span>{commande?.quantite} kg</span>
+                                <span>{commande?.quantite} {commande?.produit?.unite || 'kg'}</span>
                             </div>
                             <div className="pmt-recap-ligne pmt-recap-total">
                                 <span>Total à payer</span>

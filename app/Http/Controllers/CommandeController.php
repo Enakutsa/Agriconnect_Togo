@@ -18,7 +18,7 @@ class CommandeController extends Controller
     {
         $validated = $request->validate([
             'produit_id' => 'required|exists:produits,id',
-            'quantite'   => 'required|integer|min:1',
+            'quantite'   => 'required|numeric|min:0.5',
         ]);
 
         $produit = Produit::findOrFail($validated['produit_id']);

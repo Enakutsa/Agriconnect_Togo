@@ -15,64 +15,68 @@ class AuthController extends Controller
      * 1. Inscription
      */
     public function register(Request $request)
-{
-    $validated = $request->validate([
-        'nom'           => 'required|string|max:255',
-        'prenom'        => 'required|string|max:255',
-        'email'         => 'required|email|unique:utilisateurs,email',
-        'telephone'     => 'nullable|string|max:20',
-        'mot_de_passe'  => 'required|string|min:6',
-        'role'          => 'required|in:consommateur,grossiste,producteur',
-        'localisation'  => 'nullable|string|max:255',
-        'exploitation'  => 'nullable|string|max:255',
-        'type_culture'  => 'nullable|string',
-    ]);
+    {
+        $validated = $request->validate([
+            'nom'           => 'required|string|max:255',
+            'prenom'        => 'required|string|max:255',
+            'email'         => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/', 'unique:utilisateurs,email'],
+            'telephone'     => 'nullable|string|max:20',
+            'mot_de_passe'  => 'required|string|min:6',
+            'role'          => 'required|in:consommateur,grossiste,producteur',
+            'localisation'  => 'nullable|string|max:255',
+            'exploitation'  => 'nullable|string|max:255',
+            'type_culture'  => 'nullable|string',
+        ]);
 
-    $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
-    $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
+        $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
+        $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
 
-    $utilisateur = Utilisateur::create($validated);
+        $utilisateur = Utilisateur::create($validated);
 
-    return response()->json([
-        'message'     => 'Utilisateur créé avec succès',
-        'utilisateur' => $utilisateur
-    ], 201);
-}
+        return response()->json([
+            'message'     => 'Compte créé avec succès',
+            'utilisateur' => $utilisateur
+        ], 201);
+    }
 
     /**
-     * 2. Connexion avec OTP
+     * 2. Connexion — email uniquement, sans mot de passe
      */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email'        => 'required|email',
-            'mot_de_passe' => 'required|string',
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
         ]);
 
-        $user = Utilisateur::where('email', $credentials['email'])->first();
+        $user = Utilisateur::where('email', $validated['email'])->first();
 
-        if (!$user || !Hash::check($credentials['mot_de_passe'], $user->mot_de_passe)) {
+        // ✅ Email inconnu → 404 pour que le frontend affiche une erreur
+        if (!$user) {
             AuthLog::create([
-                'utilisateur_id' => $user->id ?? null,
+                'utilisateur_id' => null,
                 'action'         => 'login',
                 'status'         => 'failed',
                 'ip_address'     => $request->ip(),
             ]);
-
-            // ✅ Retour JSON pour l'API
             return response()->json([
-                'message' => 'Identifiants invalides'
-            ], 401);
+                'message' => 'Aucun compte trouvé avec cet email.'
+            ], 404);
         }
 
         // Vérification statut
-        if ($user->statut !== 'actif') {
+        if ($user->statut === 'en_attente') {
             return response()->json([
-                'message' => 'Votre compte n\'est pas encore activé'
+                'message' => 'Votre compte est en attente de validation par un administrateur.'
             ], 403);
         }
 
-        // Génération OTP
+        if ($user->statut !== 'actif') {
+            return response()->json([
+                'message' => 'Votre compte a été suspendu. Contactez l\'administrateur.'
+            ], 403);
+        }
+
+        // ✅ Génération OTP
         $otp = rand(100000, 999999);
 
         Otp::updateOrCreate(
@@ -89,7 +93,6 @@ class AuthController extends Controller
             'ip_address'     => $request->ip(),
         ]);
 
-        // ✅ Retour JSON — le frontend gère la redirection vers la page OTP
         return response()->json([
             'message'        => 'Code OTP envoyé à votre email',
             'utilisateur_id' => $user->id,
@@ -122,7 +125,7 @@ class AuthController extends Controller
                 'status'         => 'failed',
                 'ip_address'     => $request->ip(),
             ]);
-            return response()->json(['message' => 'OTP introuvable'], 404);
+            return response()->json(['message' => 'OTP introuvable. Veuillez recommencer.'], 404);
         }
 
         if ($otpRecord->created_at->diffInMinutes(now()) >= 2) {
@@ -133,7 +136,7 @@ class AuthController extends Controller
                 'status'         => 'expired',
                 'ip_address'     => $request->ip(),
             ]);
-            return response()->json(['message' => 'OTP expiré'], 401);
+            return response()->json(['message' => 'OTP expiré. Veuillez recommencer.'], 401);
         }
 
         if ($otpRecord->tentatives >= 3) {
@@ -144,7 +147,7 @@ class AuthController extends Controller
                 'status'         => 'blocked',
                 'ip_address'     => $request->ip(),
             ]);
-            return response()->json(['message' => 'Trop de tentatives, OTP bloqué'], 401);
+            return response()->json(['message' => 'Trop de tentatives. Veuillez recommencer.'], 401);
         }
 
         if ($validated['otp'] != $otpRecord->code) {
@@ -155,7 +158,7 @@ class AuthController extends Controller
                 'status'         => 'failed',
                 'ip_address'     => $request->ip(),
             ]);
-            return response()->json(['message' => 'OTP invalide'], 401);
+            return response()->json(['message' => 'Code OTP invalide.'], 401);
         }
 
         // ✅ OTP validé — génération token
@@ -169,24 +172,10 @@ class AuthController extends Controller
             'ip_address'     => $request->ip(),
         ]);
 
-        $redirect = match ($user->role) {
-            'producteur'  => '/dashboard/producteur',
-            'consommateur'=> '/dashboard/consommateur',
-            'grossiste'   => '/dashboard/grossiste',
-            default       => null,
-        };
-
-        if ($user->role === 'producteur' && $user->statut !== 'actif') {
-            return response()->json([
-                'message' => 'Votre compte producteur doit être activé par un administrateur'
-            ], 403);
-        }
-
         return response()->json([
             'message'     => 'Connexion réussie',
             'token'       => $token,
             'utilisateur' => $user,
-            'redirect'    => $redirect
         ]);
     }
 }

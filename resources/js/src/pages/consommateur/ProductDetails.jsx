@@ -109,18 +109,23 @@ export default function ProductDetails() {
         setOrderSuccess('');
 
         if (quantite < 1 || quantite > produit.quantite) {
-            setOrderError(`Quantité invalide. Maximum disponible : ${produit.quantite} kg`);
+            setOrderError(`Quantité invalide. Maximum disponible : ${produit.quantite} ${produit.unite || 'kg'}`);
             return;
         }
 
         setOrdering(true);
         try {
-            await commandeService.store({
+            const res = await commandeService.store({
                 produit_id: produit.id,
                 quantite: quantite,
             });
-            setOrderSuccess(`✅ Commande de ${quantite} kg passée avec succès ! Le producteur va valider votre commande.`);
-            setQuantite(1);
+            // ✅ Redirection automatique vers la page de paiement
+            const commandeId = res.data?.commande?.id;
+            if (commandeId) {
+                navigate(`/paiement/${commandeId}`);
+            } else {
+                setOrderSuccess('✅ Commande passée avec succès !');
+            }
         } catch (err) {
             setOrderError(err.response?.data?.message || 'Erreur lors de la commande.');
         } finally {
@@ -252,7 +257,7 @@ export default function ProductDetails() {
                                         <Package size={18} color="#16a34a" />
                                         <div>
                                             <p className="pd-info-label">Quantité disponible</p>
-                                            <p className="pd-info-value">{produit.quantite} kg</p>
+                                            <p className="pd-info-value">{produit.quantite} {produit.unite || 'kg'}</p>
                                         </div>
                                     </div>
                                     <div className="pd-info-item">
@@ -295,7 +300,7 @@ export default function ProductDetails() {
                                     </div>
                                     <div className="pd-table-row">
                                         <span>Unité de mesure</span>
-                                        <span>kg</span>
+                                        <span>{produit.unite || 'kg'}</span>
                                     </div>
                                     <div className="pd-table-row">
                                         <span>Marché</span>
@@ -346,7 +351,7 @@ export default function ProductDetails() {
                                 <div className="pd-prix-wrap">
                                     <p className="pd-prix-label">Prix unitaire</p>
                                     <p className="pd-prix">{produit.prix}</p>
-                                    <p className="pd-prix-unite">FCFA / kg</p>
+                                    <p className="pd-prix-unite">FCFA / {produit.unite || 'kg'}</p>
                                 </div>
 
                                 {orderSuccess && (
@@ -359,17 +364,18 @@ export default function ProductDetails() {
 
                                 <div className="pd-form-group">
                                     <label className="pd-label">
-                                        Quantité souhaitée (kg)
+                                        Quantité souhaitée ({produit.unite || 'kg'})
                                     </label>
                                     <input
                                         type="number"
-                                        min="1"
+                                        min="0.5"
                                         max={produit.quantite}
+                                        step="0.5"
                                         value={quantite}
                                         onChange={(e) => setQuantite(Number(e.target.value))}
                                         className="pd-input"
                                     />
-                                    <p className="pd-input-hint">Maximum : {produit.quantite} kg disponible</p>
+                                    <p className="pd-input-hint">Maximum : {produit.quantite} {produit.unite || 'kg'} disponible. Décimales acceptées (ex: 5.5)</p>
                                 </div>
 
                                 <div className="pd-total-box">

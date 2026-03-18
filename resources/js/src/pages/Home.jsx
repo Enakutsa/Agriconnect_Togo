@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, TrendingUp, Users, Shield, ArrowRight, CheckCircle, Menu, X, Package } from 'lucide-react';
 import produitService from '../services/produit.service';
 import '../assets/styles/pages/home.css';
@@ -37,6 +37,20 @@ const getImageSrc = (p) => {
     if (p?.image)     return `http://localhost:8000/storage/${p.image}`;
     return getDefaultImage(p?.nom);
 };
+
+// ✅ Composant qui sauvegarde l'URL cible avant de rediriger vers login
+function VoirDetailsBtn({ produitId }) {
+    const navigate = useNavigate();
+    const handleClick = () => {
+        localStorage.setItem('redirect_after_login', `/produits/${produitId}`);
+        navigate('/login');
+    };
+    return (
+        <button onClick={handleClick} className="btn-voir-details">
+            Voir détails
+        </button>
+    );
+}
 
 export default function Home() {
     const [tousLesProduits, setTousLesProduits] = useState([]);
@@ -340,15 +354,9 @@ export default function Home() {
                                             <p className="product-info">🏷️ {p.categorie}</p>
                                         )}
                                         <div className="product-footer">
-                                            <span className="product-qty">{p.quantite} kg disponible</span>
-                                            {/* ✅ Login demandé seulement ici */}
-                                            <Link
-                                                to="/login"
-                                                state={{ from: `/produits/${p.id}` }}
-                                                className="btn-voir-details"
-                                            >
-                                                Voir détails
-                                            </Link>
+                                            <span className="product-qty">{p.quantite} {p.unite || 'kg'} disponible</span>
+                                            {/* ✅ Sauvegarde URL avant login */}
+                                            <VoirDetailsBtn produitId={p.id} />
                                         </div>
                                     </div>
                                 </div>

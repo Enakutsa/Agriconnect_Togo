@@ -235,11 +235,11 @@ export default function GrossisteDashboard() {
                                                             {p.producteur?.prenom} {p.producteur?.nom}
                                                         </td>
                                                         <td className="gros-table-prix">
-                                                            {Number(p.prix).toLocaleString()} FCFA/kg
+                                                            {Number(p.prix).toLocaleString()} FCFA/{p.unite || 'kg'}
                                                         </td>
                                                         <td>
                                                             <span className="gros-stock-badge">
-                                                                {p.quantite} kg
+                                                                {p.quantite} {p.unite || 'kg'}
                                                             </span>
                                                         </td>
                                                         <td>
@@ -390,7 +390,7 @@ export default function GrossisteDashboard() {
                                                 <div className="gros-opportunite-info">
                                                     <p className="gros-opportunite-nom">{p.nom}</p>
                                                     <p className="gros-opportunite-detail">
-                                                        {p.quantite} kg — {Number(p.prix).toLocaleString()} FCFA/kg
+                                                        {p.quantite} kg — {Number(p.prix).toLocaleString()} FCFA/{p.unite || 'kg'}
                                                     </p>
                                                     <p className="gros-opportunite-marche">📍 {p.marche}</p>
                                                 </div>

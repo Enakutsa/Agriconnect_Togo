@@ -269,7 +269,7 @@ export default function ConsommateurDashboard() {
                                                         <span className="conso-product-price">
                                                             {Number(p.prix).toLocaleString()} FCFA
                                                         </span>
-                                                        <span className="conso-product-qty">{p.quantite} kg dispo</span>
+                                                        <span className="conso-product-qty">{p.quantite} {p.unite || 'kg'} dispo</span>
                                                     </div>
                                                     <Link to={`/produits/${p.id}`} className="conso-btn-details">
                                                         Voir détails & Commander
@@ -313,7 +313,7 @@ export default function ConsommateurDashboard() {
                                                             {s.text}
                                                         </span>
                                                     </div>
-                                                    <p className="conso-commande-qty">{c.quantite} kg</p>
+                                                    <p className="conso-commande-qty">{c.quantite} {c.produit?.unite || 'kg'}</p>
                                                     <p className="conso-commande-prix">
                                                         {getMontant(c).toLocaleString()} FCFA
                                                     </p>

@@ -236,7 +236,7 @@ export default function ProductList() {
                                     <p className="pl-card-price">
                                         {Number(p.prix).toLocaleString()} FCFA / kg
                                     </p>
-                                    <p className="pl-card-stock">{p.quantite} kg disponible</p>
+                                    <p className="pl-card-stock">{p.quantite} {p.unite || 'kg'} disponible</p>
                                     <Link to={`/produits/${p.id}`} className="pl-card-btn">
                                         Voir détails
                                     </Link>

@@ -26,9 +26,6 @@ Route::get('/produits',            [ProduitController::class, 'index']);
 Route::get('/produits/rechercher', [ProduitController::class, 'rechercher']);
 Route::get('/produits/{id}',       [ProduitController::class, 'show']);
 
-// ✅ Webhook FedaPay — PUBLIC
-Route::post('/paiement/webhook', [TransactionController::class, 'webhook']);
-
 
 // =============================================
 // ROUTES PROTÉGÉES PAR SANCTUM
@@ -54,9 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/notifications/{id}/lire', [NotificationController::class, 'markAsRead']);
     Route::put('/notifications/lire-tout', [NotificationController::class, 'markAllAsRead']);
 
-    // ✅ PAIEMENT FEDAPAY
-    Route::post('/paiement/initier/{commande_id}',   [TransactionController::class, 'initierPaiement']);
-    Route::post('/paiement/confirmer/{commande_id}', [TransactionController::class, 'confirmerPaiement']);
+    // PAIEMENT — livraison uniquement
     Route::post('/paiement/livraison/{commande_id}', [TransactionController::class, 'payerLivraison']);
     Route::get('/paiement/verifier/{commande_id}',   [TransactionController::class, 'verifierPaiement']);
 
@@ -87,15 +82,19 @@ Route::middleware('auth:sanctum')->group(function () {
     // PRODUCTEUR
     // =============================================
     Route::middleware('role:producteur')->group(function () {
-        Route::get('/mes-produits',                [ProduitController::class, 'mesProduits']);
-        Route::post('/produits',                   [ProduitController::class, 'store']);
-        Route::post('/produits/{id}',              [ProduitController::class, 'update']);
-        Route::delete('/produits/{id}',            [ProduitController::class, 'destroy']);
-        Route::patch('/produits/{id}/stock',       [ProduitController::class, 'updateStock']);
-        Route::get('/produits/{id}/ventes',        [ProduitController::class, 'suiviVentes']);
-        Route::get('/commandes-recues',            [CommandeController::class, 'commandesRecues']);
-        Route::patch('/commandes/{id}/valider',    [CommandeController::class, 'valider']);
-        Route::patch('/commandes/{id}/livrer',     [CommandeController::class, 'livrer']);
+        Route::get('/mes-produits',                          [ProduitController::class, 'mesProduits']);
+        Route::post('/produits',                             [ProduitController::class, 'store']);
+        Route::post('/produits/{id}',                        [ProduitController::class, 'update']);
+        Route::delete('/produits/{id}',                      [ProduitController::class, 'destroy']);
+        Route::patch('/produits/{id}/stock',                 [ProduitController::class, 'updateStock']);
+        Route::get('/produits/{id}/ventes',                  [ProduitController::class, 'suiviVentes']);
+        Route::get('/commandes-recues',                      [CommandeController::class, 'commandesRecues']);
+        Route::patch('/commandes/{id}/valider',              [CommandeController::class, 'valider']);
+        Route::patch('/commandes/{id}/livrer',               [CommandeController::class, 'livrer']);
+
+        // ✅ NOUVEAU — Gestion des mouvements de stock
+        Route::post('/produits/{id}/mouvement-stock',        [ProduitController::class, 'mouvementStock']);
+        Route::get('/produits/{id}/historique-stock',        [ProduitController::class, 'historiqueStock']);
     });
 
 

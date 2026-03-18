@@ -16,6 +16,7 @@ class Produit extends Model
         'categorie',
         'description',
         'prix',
+        'unite',      // ✅ ajouter
         'quantite',
         'marche',
         'image',
