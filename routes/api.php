@@ -95,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // ✅ NOUVEAU — Gestion des mouvements de stock
         Route::post('/produits/{id}/mouvement-stock',        [ProduitController::class, 'mouvementStock']);
         Route::get('/produits/{id}/historique-stock',        [ProduitController::class, 'historiqueStock']);
+        Route::get('/mes-mouvements-stock',                  [ProduitController::class, 'tousLesMovements']);
     });
 
 

@@ -2,12 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft, Package, TrendingUp, ShoppingCart,
-    LogOut, Menu, X, Calendar, CheckCircle, Clock, CreditCard
+    LogOut, Menu, X, Calendar, CheckCircle, Clock
 } from 'lucide-react';
 import commandeService    from '../../services/commande.service';
 import transactionService from '../../services/transaction.service';
 import produitService     from '../../services/produit.service';
-import paiementService    from '../../services/paiement.service';
 import authService        from '../../services/auth.service';
 import { useAuth }        from '../../hooks/useAuth';
 import '../../assets/styles/pages/grossiste-stats.css';
@@ -50,7 +49,6 @@ export default function GrossisteStats() {
     const [loadingTx,    setLoadingTx]    = useState(true);
     const [activeTab,    setActiveTab]    = useState('historique');
     const [menuOpen,     setMenuOpen]     = useState(false);
-    const [payantId,     setPayantId]     = useState(null);
 
     const [planForm,    setPlanForm]    = useState({ produit: '', quantite: '', budget: '' });
     const [planResults, setPlanResults] = useState([]);
@@ -58,7 +56,6 @@ export default function GrossisteStats() {
     const [planDone,    setPlanDone]    = useState(false);
 
     useEffect(() => {
-        loadFedaPay();
         commandeService.mesCommandes()
             .then(r => setCommandes(Array.isArray(r.data) ? r.data : []))
             .catch(() => setCommandes([]))
@@ -356,11 +353,18 @@ export default function GrossisteStats() {
                                                                     </span>
                                                                 </td>
                                                                 <td>
-                                                                    {c.statut === 'en_attente' && (
+                                                                    {/* ✅ Payer seulement si pas encore de mode paiement */}
+                                                                    {c.statut === 'en_attente' && !c.mode_paiement && (
                                                                         <Link to={`/paiement/${c.id}`} className="gs-btn-payer">
                                                                             <CreditCard size={13} />
                                                                             Payer
                                                                         </Link>
+                                                                    )}
+                                                                    {/* ✅ Badge livraison si déjà confirmé */}
+                                                                    {c.statut === 'en_attente' && c.mode_paiement === 'livraison' && (
+                                                                        <span style={{fontSize:'11px', color:'#d97706', fontWeight:'600'}}>
+                                                                            🚚 À la livraison
+                                                                        </span>
                                                                     )}
                                                                 </td>
                                                             </tr>

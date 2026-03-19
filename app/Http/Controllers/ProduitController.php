@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Produit;
 use App\Models\AuthLog;
+use App\Models\StockMouvement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
@@ -213,6 +214,123 @@ class ProduitController extends Controller
         return response()->json($produits);
     }
 
+    /**
+     * ✅ Mouvement de stock — entrée ou sortie avec sauvegarde en base
+     */
+    public function mouvementStock(Request $request, $id)
+    {
+        $produit = Produit::findOrFail($id);
+
+        if ($produit->producteur_id !== Auth::id()) {
+            return response()->json(['message' => 'Action non autorisée'], 403);
+        }
+
+        $validated = $request->validate([
+            'type'          => 'required|in:entree,sortie',
+            'quantite'      => 'required|numeric|min:0.5',
+            'motif'         => 'required|string|max:255',
+            'cout_unitaire' => 'nullable|numeric|min:0',
+        ]);
+
+        $stockAvant       = floatval($produit->quantite);
+        $quantite         = floatval($validated['quantite']);
+
+        // ✅ Vérifier stock suffisant pour une sortie
+        if ($validated['type'] === 'sortie' && $quantite > $stockAvant) {
+            return response()->json([
+                'message' => 'Stock insuffisant. Disponible : ' . $stockAvant . ' ' . ($produit->unite ?? 'kg')
+            ], 400);
+        }
+
+        // ✅ Calculer nouveau stock
+        $stockApres = $validated['type'] === 'entree'
+            ? $stockAvant + $quantite
+            : $stockAvant - $quantite;
+
+        // ✅ Calculer coût total
+        $coutUnitaire = $validated['cout_unitaire'] ? floatval($validated['cout_unitaire']) : null;
+        $coutTotal    = $coutUnitaire ? $coutUnitaire * $quantite : null;
+
+        // ✅ Mettre à jour le stock
+        $produit->update([
+            'quantite' => $stockApres,
+            'statut'   => $stockApres > 0 ? 'disponible' : 'epuise',
+        ]);
+
+        // ✅ Sauvegarder le mouvement en base de données
+        StockMouvement::create([
+            'produit_id'    => $produit->id,
+            'producteur_id' => Auth::id(),
+            'type'          => $validated['type'],
+            'quantite'      => $quantite,
+            'motif'         => $validated['motif'],
+            'cout_unitaire' => $coutUnitaire,
+            'cout_total'    => $coutTotal,
+            'stock_avant'   => $stockAvant,
+            'stock_apres'   => $stockApres,
+        ]);
+
+        $this->logAction($request, 'mouvement_stock_' . $validated['type']);
+
+        return response()->json([
+            'message'            => $validated['type'] === 'entree'
+                ? 'Entrée de stock enregistrée avec succès'
+                : 'Sortie de stock enregistrée avec succès',
+            'stock_avant'        => $stockAvant,
+            'stock_apres'        => $stockApres,
+            'quantite_mouvement' => $quantite,
+            'type'               => $validated['type'],
+            'motif'              => $validated['motif'],
+            'cout_total'         => $coutTotal,
+            'unite'              => $produit->unite ?? 'kg',
+            'produit'            => $this->appendImageUrl($produit->fresh()),
+        ]);
+    }
+
+    /**
+     * ✅ Historique des mouvements d'un produit — depuis la base de données
+     */
+    public function historiqueStock($id)
+    {
+        $produit = Produit::findOrFail($id);
+
+        if ($produit->producteur_id !== Auth::id()) {
+            return response()->json(['message' => 'Action non autorisée'], 403);
+        }
+
+        $mouvements = StockMouvement::where('produit_id', $id)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        // ✅ Calculer le stock total entré et sorti
+        $totalEntree = $mouvements->where('type', 'entree')->sum('quantite');
+        $totalSortie = $mouvements->where('type', 'sortie')->sum('quantite');
+        $coutTotal   = $mouvements->sum('cout_total');
+
+        return response()->json([
+            'produit'      => $this->appendImageUrl($produit),
+            'mouvements'   => $mouvements,
+            'total_entree' => $totalEntree,
+            'total_sortie' => $totalSortie,
+            'cout_total'   => $coutTotal,
+            'stock_actuel' => floatval($produit->quantite),
+            'unite'        => $produit->unite ?? 'kg',
+        ]);
+    }
+
+    /**
+     * ✅ Historique de tous les mouvements du producteur
+     */
+    public function tousLesMovements(Request $request)
+    {
+        $mouvements = StockMouvement::where('producteur_id', Auth::id())
+            ->with('produit:id,nom,unite')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($mouvements);
+    }
+
     private function appendImageUrl(Produit $produit): Produit
     {
         $produit->image_url = $produit->image
@@ -228,101 +346,6 @@ class ProduitController extends Controller
             'action'         => $action,
             'status'         => 'success',
             'ip_address'     => $request->ip(),
-        ]);
-    }
-
-    /**
-     * ✅ Mouvement de stock — entrée ou sortie
-     * Ajouter cette méthode dans ProduitController.php
-     * après la méthode updateStock()
-     */
-    public function mouvementStock(Request $request, $id)
-    {
-        $produit = Produit::findOrFail($id);
-
-        if ($produit->producteur_id !== Auth::id()) {
-            return response()->json(['message' => 'Action non autorisée'], 403);
-        }
-
-        $validated = $request->validate([
-            'type'        => 'required|in:entree,sortie',
-            'quantite'    => 'required|numeric|min:0.5',
-            'motif'       => 'required|string|max:255',
-            'cout_unitaire' => 'nullable|numeric|min:0',
-        ]);
-
-        $quantiteActuelle = floatval($produit->quantite);
-        $quantiteMouvement = floatval($validated['quantite']);
-
-        // ✅ Vérifier stock suffisant pour une sortie
-        if ($validated['type'] === 'sortie' && $quantiteMouvement > $quantiteActuelle) {
-            return response()->json([
-                'message' => 'Stock insuffisant. Disponible : ' . $quantiteActuelle . ' ' . ($produit->unite ?? 'kg')
-            ], 400);
-        }
-
-        // ✅ Calculer nouveau stock
-        if ($validated['type'] === 'entree') {
-            $nouveauStock = $quantiteActuelle + $quantiteMouvement;
-        } else {
-            $nouveauStock = $quantiteActuelle - $quantiteMouvement;
-        }
-
-        // ✅ Calculer coût total du mouvement
-        $coutTotal = $validated['cout_unitaire']
-            ? floatval($validated['cout_unitaire']) * $quantiteMouvement
-            : null;
-
-        // ✅ Mettre à jour le stock
-        $produit->update([
-            'quantite' => $nouveauStock,
-            'statut'   => $nouveauStock > 0 ? 'disponible' : 'epuise',
-        ]);
-
-        // ✅ Enregistrer le mouvement dans AuthLog pour traçabilité
-        AuthLog::create([
-            'utilisateur_id' => Auth::id(),
-            'action'         => 'mouvement_stock_' . $validated['type'],
-            'status'         => 'success',
-            'ip_address'     => $request->ip(),
-        ]);
-
-        return response()->json([
-            'message'          => $validated['type'] === 'entree'
-                ? 'Entrée de stock enregistrée avec succès'
-                : 'Sortie de stock enregistrée avec succès',
-            'stock_avant'      => $quantiteActuelle,
-            'stock_apres'      => $nouveauStock,
-            'quantite_mouvement' => $quantiteMouvement,
-            'type'             => $validated['type'],
-            'motif'            => $validated['motif'],
-            'cout_total'       => $coutTotal,
-            'unite'            => $produit->unite ?? 'kg',
-            'produit'          => $this->appendImageUrl($produit->fresh()),
-        ]);
-    }
-
-    /**
-     * ✅ Historique des mouvements de stock d'un produit
-     * (basé sur les AuthLogs filtrés)
-     */
-    public function historiqueStock($id)
-    {
-        $produit = Produit::findOrFail($id);
-
-        if ($produit->producteur_id !== Auth::id()) {
-            return response()->json(['message' => 'Action non autorisée'], 403);
-        }
-
-        $logs = AuthLog::where('utilisateur_id', Auth::id())
-            ->whereIn('action', ['mouvement_stock_entree', 'mouvement_stock_sortie'])
-            ->orderBy('created_at', 'desc')
-            ->take(50)
-            ->get();
-
-        return response()->json([
-            'produit' => $this->appendImageUrl($produit),
-            'logs'    => $logs,
         ]);
     }
 }

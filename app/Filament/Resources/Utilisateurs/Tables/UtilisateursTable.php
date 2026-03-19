@@ -8,12 +8,11 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
-use Filament\Tables\Columns\BadgeColumn;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Hash;
 
 class UtilisateursTable
 {
@@ -64,20 +63,39 @@ class UtilisateursTable
                     })
                     ->searchable(),
 
-                TextColumn::make('created_at')
-                    ->label('Créé le')
-                    ->dateTime('d/m/Y H:i')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                // ✅ Indicateur documents soumis
+                IconColumn::make('documents_soumis')
+                    ->label('Documents')
+                    ->getStateUsing(function ($record) {
+                        if ($record->role === 'producteur') {
+                            return $record->photo_ferme && $record->document_agriculteur;
+                        }
+                        if ($record->role === 'grossiste') {
+                            return (bool) $record->document_grossiste;
+                        }
+                        return null;
+                    })
+                    ->boolean()
+                    ->trueIcon('heroicon-o-document-check')
+                    ->falseIcon('heroicon-o-document-minus')
+                    ->trueColor('success')
+                    ->falseColor('danger')
+                    ->tooltip(fn ($record) => match($record->role) {
+                        'producteur' => $record->photo_ferme && $record->document_agriculteur
+                            ? 'Documents complets ✅'
+                            : 'Documents manquants ❌',
+                        'grossiste'  => $record->document_grossiste
+                            ? 'Document soumis ✅'
+                            : 'Document manquant ❌',
+                        default => null,
+                    }),
 
-                TextColumn::make('deleted_at')
-                    ->label('Supprimé le')
+                TextColumn::make('created_at')
+                    ->label('Inscrit le')
                     ->dateTime('d/m/Y H:i')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
             ])
             ->filters([
-                // Filtrer par rôle
                 SelectFilter::make('role')
                     ->label('Rôle')
                     ->options([
@@ -87,7 +105,6 @@ class UtilisateursTable
                         'grossiste'      => 'Grossiste',
                     ]),
 
-                // Filtrer par statut
                 SelectFilter::make('statut')
                     ->label('Statut')
                     ->options([
@@ -96,26 +113,41 @@ class UtilisateursTable
                         'en_attente' => 'En attente',
                     ]),
 
-                // Afficher les supprimés
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->label('Voir / Modifier'),
 
-                // Activer un utilisateur
-                Action::make('activer')
-                    ->label('Activer')
-                    ->icon('heroicon-o-check-circle')
+                // ✅ Valider le compte (en_attente → actif)
+                Action::make('valider')
+                    ->label('Valider le compte')
+                    ->icon('heroicon-o-check-badge')
                     ->color('success')
-                    ->visible(fn ($record) => $record->statut !== 'actif')
+                    ->visible(fn ($record) => $record->statut === 'en_attente')
                     ->action(fn ($record) => $record->update(['statut' => 'actif']))
-                    ->requiresConfirmation(),
+                    ->requiresConfirmation()
+                    ->modalHeading('Valider ce compte ?')
+                    ->modalDescription(fn ($record) => "Vous allez activer le compte de {$record->prenom} {$record->nom}. L'utilisateur pourra se connecter.")
+                    ->modalSubmitActionLabel('Oui, valider'),
 
-                // Désactiver un utilisateur
-                Action::make('desactiver')
-                    ->label('Désactiver')
+                // ✅ Rejeter le compte
+                Action::make('rejeter')
+                    ->label('Rejeter')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
+                    ->visible(fn ($record) => $record->statut === 'en_attente')
+                    ->action(fn ($record) => $record->update(['statut' => 'inactif']))
+                    ->requiresConfirmation()
+                    ->modalHeading('Rejeter ce compte ?')
+                    ->modalDescription(fn ($record) => "Le compte de {$record->prenom} {$record->nom} sera marqué comme inactif.")
+                    ->modalSubmitActionLabel('Oui, rejeter'),
+
+                // Désactiver un compte actif
+                Action::make('desactiver')
+                    ->label('Désactiver')
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('warning')
                     ->visible(fn ($record) => $record->statut === 'actif')
                     ->action(fn ($record) => $record->update(['statut' => 'inactif']))
                     ->requiresConfirmation(),

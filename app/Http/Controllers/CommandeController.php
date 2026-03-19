@@ -59,7 +59,8 @@ class CommandeController extends Controller
             ->with([
                 'produit' => function ($q) {
                     $q->with('producteur:id,nom,prenom,telephone');
-                }
+                },
+                'transactions' // ✅ charger les transactions
             ])
             ->orderBy('created_at', 'desc')
             ->get()
@@ -69,6 +70,9 @@ class CommandeController extends Controller
                         ? asset('storage/' . $c->produit->image)
                         : null;
                 }
+                // ✅ Ajouter le mode de paiement pour le frontend
+                $transaction = $c->transactions->first();
+                $c->mode_paiement = $transaction ? $transaction->type : null;
                 return $c;
             });
 
@@ -194,7 +198,18 @@ class CommandeController extends Controller
 
         $commande->update(['statut' => 'validee']);
 
-        TransactionController::creerDepuisCommande($commande->load('produit'));
+        // ✅ Mettre à jour la transaction existante (créée par payerLivraison)
+        // ou en créer une nouvelle si elle n'existe pas
+        $transactionExistante = \App\Models\Transaction::where('commande_id', $commande->id)
+            ->first();
+
+        if ($transactionExistante) {
+            // ✅ Mettre à jour la transaction existante à "validee"
+            $transactionExistante->update(['statut' => 'validee']);
+        } else {
+            // ✅ Créer une nouvelle transaction si elle n'existe pas encore
+            TransactionController::creerDepuisCommande($commande->load('produit'));
+        }
 
         $this->logAction($request, 'valider_commande');
 

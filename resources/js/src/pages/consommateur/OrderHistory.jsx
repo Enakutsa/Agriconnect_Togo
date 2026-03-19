@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Package, Calendar, DollarSign, LogOut, Menu, X, Trash2, CreditCard } from 'lucide-react';
 import commandeService from '../../services/commande.service';
-import paiementService from '../../services/paiement.service';
 import authService     from '../../services/auth.service';
 import { useAuth }     from '../../hooks/useAuth';
 import '../../assets/styles/pages/orderhistory.css';
@@ -48,14 +47,11 @@ export default function OrderHistory() {
     const [menuOpen,     setMenuOpen]     = useState(false);
 
     useEffect(() => {
-        loadFedaPay();
         commandeService.mesCommandes()
             .then(res => setCommandes(Array.isArray(res.data) ? res.data : []))
             .catch(() => setCommandes([]))
             .finally(() => setLoading(false));
     }, []);
-
-    // ✅ Payer via FedaPay — mode direct (amount + description)
     const handlePayer = async (commande) => {
         setPayantId(commande.id);
         try {
@@ -305,12 +301,25 @@ export default function OrderHistory() {
                                                         <Link to={`/produits/${c.produit_id}`} className="oh-btn-voir">
                                                             Voir le produit
                                                         </Link>
-                                                        {c.statut === 'en_attente' && (
+                                                        {/* ✅ Payer seulement si pas encore de mode paiement choisi */}
+                                                        {c.statut === 'en_attente' && !c.mode_paiement && (
                                                             <Link to={`/paiement/${c.id}`} className="oh-btn-payer">
                                                                 <CreditCard size={14} />
                                                                 Payer maintenant
                                                             </Link>
                                                         )}
+                                                        {/* ✅ Badge livraison si mode paiement = livraison */}
+                                                        {c.statut === 'en_attente' && c.mode_paiement === 'livraison' && (
+                                                            <span style={{
+                                                                fontSize:'12px', fontWeight:'600',
+                                                                color:'#d97706', background:'#fffbeb',
+                                                                padding:'4px 10px', borderRadius:'999px',
+                                                                border:'1px solid #fde68a'
+                                                            }}>
+                                                                🚚 Paiement à la livraison
+                                                            </span>
+                                                        )}
+                                                        {/* ✅ Annuler visible tant que en_attente */}
                                                         {c.statut === 'en_attente' && (
                                                             <button onClick={() => handleAnnuler(c.id)}
                                                                 disabled={annulantId === c.id}

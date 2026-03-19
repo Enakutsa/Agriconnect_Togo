@@ -7,6 +7,7 @@ use App\Models\Utilisateur;
 use App\Models\Otp;
 use App\Models\AuthLog;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use App\Notifications\OtpNotification;
 
 class AuthController extends Controller
@@ -17,24 +18,93 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'nom'           => 'required|string|max:255',
-            'prenom'        => 'required|string|max:255',
-            'email'         => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/', 'unique:utilisateurs,email'],
-            'telephone'     => 'nullable|string|max:20',
-            'mot_de_passe'  => 'required|string|min:6',
-            'role'          => 'required|in:consommateur,grossiste,producteur',
-            'localisation'  => 'nullable|string|max:255',
-            'exploitation'  => 'nullable|string|max:255',
-            'type_culture'  => 'nullable|string',
+            'nom'                  => 'required|string|max:255',
+            'prenom'               => 'required|string|max:255',
+            'email'                => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/', 'unique:utilisateurs,email'],
+            'telephone'            => ['nullable', 'string', 'regex:/^\+?[0-9]{8,12}$/'],
+            'mot_de_passe'         => 'required|string|min:6',
+            'role'                 => 'required|in:consommateur,grossiste,producteur',
+            'localisation'         => 'nullable|string|max:255',
+            'exploitation'         => 'nullable|string|max:255',
+            'type_culture'         => 'nullable|string',
+
+            // ✅ Documents producteur
+            'photo_ferme'          => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'document_agriculteur' => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:5120',
+
+            // ✅ Document grossiste
+            'document_grossiste'   => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:5120',
         ]);
 
-        $validated['mot_de_passe'] = Hash::make($validated['mot_de_passe']);
-        $validated['statut'] = $validated['role'] === 'producteur' ? 'en_attente' : 'actif';
+        // ✅ Validation : producteur doit fournir les 2 documents
+        if ($validated['role'] === 'producteur') {
+            if (!$request->hasFile('photo_ferme')) {
+                return response()->json([
+                    'message' => 'La photo de votre ferme est obligatoire.',
+                    'errors'  => ['photo_ferme' => ['La photo de votre ferme est obligatoire.']]
+                ], 422);
+            }
+            if (!$request->hasFile('document_agriculteur')) {
+                return response()->json([
+                    'message' => 'Le document prouvant votre activité agricole est obligatoire.',
+                    'errors'  => ['document_agriculteur' => ['Ce document est obligatoire.']]
+                ], 422);
+            }
+        }
 
-        $utilisateur = Utilisateur::create($validated);
+        // ✅ Validation : grossiste doit fournir un document
+        if ($validated['role'] === 'grossiste') {
+            if (!$request->hasFile('document_grossiste')) {
+                return response()->json([
+                    'message' => 'Le RCCM ou la carte nationale d\'identité est obligatoire.',
+                    'errors'  => ['document_grossiste' => ['Ce document est obligatoire.']]
+                ], 422);
+            }
+        }
+
+        // ✅ Stocker les fichiers uploadés
+        $photoFerme         = null;
+        $documentAgriculteur = null;
+        $documentGrossiste   = null;
+
+        if ($request->hasFile('photo_ferme')) {
+            $photoFerme = $request->file('photo_ferme')->store('documents/fermes', 'public');
+        }
+        if ($request->hasFile('document_agriculteur')) {
+            $documentAgriculteur = $request->file('document_agriculteur')->store('documents/agriculteurs', 'public');
+        }
+        if ($request->hasFile('document_grossiste')) {
+            $documentGrossiste = $request->file('document_grossiste')->store('documents/grossistes', 'public');
+        }
+
+        // ✅ Statut en_attente pour producteur ET grossiste
+        $statut = in_array($validated['role'], ['producteur', 'grossiste']) ? 'en_attente' : 'actif';
+
+        $utilisateur = Utilisateur::create([
+            'nom'                  => $validated['nom'],
+            'prenom'               => $validated['prenom'],
+            'email'                => $validated['email'],
+            'telephone'            => $validated['telephone'] ?? null,
+            'mot_de_passe'         => Hash::make($validated['mot_de_passe']),
+            'role'                 => $validated['role'],
+            'localisation'         => $validated['localisation'] ?? null,
+            'exploitation'         => $validated['exploitation'] ?? null,
+            'type_culture'         => $validated['type_culture'] ?? null,
+            'statut'               => $statut,
+            'photo_ferme'          => $photoFerme,
+            'document_agriculteur' => $documentAgriculteur,
+            'document_grossiste'   => $documentGrossiste,
+        ]);
+
+        // ✅ Message selon le rôle
+        $message = match($validated['role']) {
+            'producteur' => 'Compte créé avec succès. Votre compte sera validé dans les 24 heures après vérification de vos documents.',
+            'grossiste'  => 'Compte créé avec succès. Votre compte sera validé dans les 24 heures après vérification de votre document.',
+            default      => 'Compte créé avec succès. Vous pouvez maintenant vous connecter.',
+        };
 
         return response()->json([
-            'message'     => 'Compte créé avec succès',
+            'message'     => $message,
             'utilisateur' => $utilisateur
         ], 201);
     }
@@ -50,7 +120,6 @@ class AuthController extends Controller
 
         $user = Utilisateur::where('email', $validated['email'])->first();
 
-        // ✅ Email inconnu → 404 pour que le frontend affiche une erreur
         if (!$user) {
             AuthLog::create([
                 'utilisateur_id' => null,
@@ -63,10 +132,9 @@ class AuthController extends Controller
             ], 404);
         }
 
-        // Vérification statut
         if ($user->statut === 'en_attente') {
             return response()->json([
-                'message' => 'Votre compte est en attente de validation par un administrateur.'
+                'message' => 'Votre compte est en attente de validation. Vous serez contacté dans les 24 heures.'
             ], 403);
         }
 
@@ -76,7 +144,6 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // ✅ Génération OTP
         $otp = rand(100000, 999999);
 
         Otp::updateOrCreate(
@@ -161,7 +228,6 @@ class AuthController extends Controller
             return response()->json(['message' => 'Code OTP invalide.'], 401);
         }
 
-        // ✅ OTP validé — génération token
         $token = $user->createToken('auth_token')->plainTextToken;
         $otpRecord->delete();
 

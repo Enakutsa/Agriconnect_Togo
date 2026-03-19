@@ -2,12 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft, Package, TrendingUp, ShoppingCart,
-    LogOut, Menu, X, Calendar, CheckCircle, Clock, CreditCard
+    LogOut, Menu, X, Calendar, CheckCircle, Clock
 } from 'lucide-react';
 import commandeService    from '../../services/commande.service';
 import transactionService from '../../services/transaction.service';
 import produitService     from '../../services/produit.service';
-import paiementService    from '../../services/paiement.service';
 import authService        from '../../services/auth.service';
 import { useAuth }        from '../../hooks/useAuth';
 import '../../assets/styles/pages/grossiste-stats.css';
@@ -26,20 +25,7 @@ const STATUTS_TX = {
     remboursee: { text: 'Remboursée', color: '#9333ea', bg: '#faf5ff' },
 };
 
-// ✅ Chargement FedaPay une seule fois
-let fedaPayLoaded = false;
-const loadFedaPay = () => {
-    if (fedaPayLoaded || document.getElementById('fedapay-script')) {
-        fedaPayLoaded = true;
-        return;
-    }
-    const script = document.createElement('script');
-    script.id    = 'fedapay-script';
-    script.src   = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
-    script.async = false;
-    document.head.appendChild(script);
-    fedaPayLoaded = true;
-};
+
 
 export default function GrossisteStats() {
     const { user, logout } = useAuth();
@@ -51,7 +37,6 @@ export default function GrossisteStats() {
     const [loadingTx,    setLoadingTx]    = useState(true);
     const [activeTab,    setActiveTab]    = useState('historique');
     const [menuOpen,     setMenuOpen]     = useState(false);
-    const [payantId,     setPayantId]     = useState(null);
 
     const [planForm,    setPlanForm]    = useState({ produit: '', quantite: '', budget: '' });
     const [planResults, setPlanResults] = useState([]);
@@ -59,7 +44,6 @@ export default function GrossisteStats() {
     const [planDone,    setPlanDone]    = useState(false);
 
     useEffect(() => {
-        loadFedaPay();
 
         commandeService.mesCommandes()
             .then(r => setCommandes(Array.isArray(r.data) ? r.data : []))
@@ -78,71 +62,7 @@ export default function GrossisteStats() {
         navigate('/login');
     };
 
-    // ✅ Payer via FedaPay
-    const handlePayer = async (commande) => {
-        setPayantId(commande.id);
-        try {
-            const res = await paiementService.initier(commande.id);
-            const { montant, description, public_key, customer } = res.data;
 
-            if (!montant || !public_key) {
-                alert('❌ Réponse invalide du serveur.');
-                setPayantId(null);
-                return;
-            }
-
-            const wait = (ms) => new Promise(r => setTimeout(r, ms));
-            let tries = 0;
-            while (!window.FedaPay && tries < 30) {
-                await wait(300);
-                tries++;
-            }
-
-            if (!window.FedaPay) {
-                alert('❌ FedaPay non chargé. Rechargez la page.');
-                setPayantId(null);
-                return;
-            }
-
-            window.FedaPay.init({
-                public_key  : String(public_key),
-                environment : 'sandbox',
-                transaction : {
-                    amount      : montant,
-                    description : String(description),
-                },
-                customer: {
-                    firstname    : customer?.firstname || '',
-                    lastname     : customer?.lastname  || '',
-                    email        : customer?.email     || '',
-                    phone_number : {
-                        number  : customer?.phone || '97000000',
-                        country : 'TG',
-                    },
-                },
-                onComplete : async (resp) => {
-                    if (resp.reason === 'CHECKOUT COMPLETE') {
-                        try {
-                            await paiementService.confirmer(commande.id, resp.transaction?.id);
-                            setCommandes(prev =>
-                                prev.map(c => c.id === commande.id ? { ...c, statut: 'validee' } : c)
-                            );
-                            alert('✅ Paiement effectué avec succès !');
-                        } catch {
-                            alert('✅ Paiement reçu ! Statut mis à jour prochainement.');
-                        }
-                    } else {
-                        alert('❌ Paiement annulé.');
-                    }
-                    setPayantId(null);
-                },
-            }).open();
-
-        } catch (err) {
-            alert('❌ ' + (err.response?.data?.message || 'Erreur paiement.'));
-            setPayantId(null);
-        }
-    };
 
     const cmdLivrees  = commandes.filter(c => c.statut === 'livree');
     const cmdAttente  = commandes.filter(c => c.statut === 'en_attente');
@@ -360,14 +280,15 @@ export default function GrossisteStats() {
                                                                     </span>
                                                                 </td>
                                                                 <td>
-                                                                    {c.statut === 'en_attente' && (
-                                                                        <button
-                                                                            onClick={() => handlePayer(c)}
-                                                                            disabled={payantId === c.id}
-                                                                            className="gs-btn-payer">
-                                                                            <CreditCard size={13} />
-                                                                            {payantId === c.id ? '...' : 'Payer'}
-                                                                        </button>
+                                                                    {c.statut === 'en_attente' && !c.mode_paiement && (
+                                                                        <Link to={`/paiement/${c.id}`} className="gs-btn-payer">
+                                                                            Confirmer
+                                                                        </Link>
+                                                                    )}
+                                                                    {c.statut === 'en_attente' && c.mode_paiement === 'livraison' && (
+                                                                        <span style={{fontSize:'11px', color:'#d97706', fontWeight:'600'}}>
+                                                                            🚚 À la livraison
+                                                                        </span>
                                                                     )}
                                                                 </td>
                                                             </tr>

@@ -5,6 +5,9 @@ import authService from '../services/auth.service';
 import { useAuth } from '../hooks/useAuth';
 import '../assets/styles/pages/profile.css';
 
+// ✅ Regex téléphone : 8 à 12 chiffres
+const PHONE_REGEX = /^\+?[0-9]{8,12}$/;
+
 export default function Profile() {
     const { user, login, logout } = useAuth();
     const navigate = useNavigate();
@@ -57,6 +60,16 @@ export default function Profile() {
     const handleSave = async () => {
         setError('');
         setSuccess('');
+
+        // ✅ Validation téléphone
+        if (profileData.telephone) {
+            const phoneClean = profileData.telephone.replace(/\s/g, '');
+            if (!PHONE_REGEX.test(phoneClean)) {
+                setError('Le numéro de téléphone doit contenir entre 8 et 12 chiffres.');
+                return;
+            }
+        }
+
         setLoading(true);
         try {
             const res = await authService.updateProfil(profileData);
@@ -310,6 +323,11 @@ export default function Profile() {
                                                     placeholder="+228 00 00 00 00"
                                                 />
                                             </div>
+                                            {isEditing && profileData.telephone && !PHONE_REGEX.test(profileData.telephone.replace(/\s/g, '')) && (
+                                                <small style={{color:'#dc2626', fontSize:'12px'}}>
+                                                    8 à 12 chiffres requis (ex: 90000000)
+                                                </small>
+                                            )}
                                         </div>
 
                                         <div className="profil-form-group">
