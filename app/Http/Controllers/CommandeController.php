@@ -8,6 +8,7 @@ use App\Models\Produit;
 use App\Models\AuthLog;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\NotificationController;
 
 class CommandeController extends Controller
 {
@@ -41,6 +42,15 @@ class CommandeController extends Controller
         ]);
 
         $produit->decrement('quantite', $validated['quantite']);
+
+        // ✅ Notifier le producteur d'une nouvelle commande
+        NotificationController::creer(
+            $produit->producteur_id,
+            '📦 Nouvelle commande reçue',
+            "Vous avez reçu une nouvelle commande pour {$produit->nom}.",
+            'commande_recue',
+            $commande->id
+        );
 
         $this->logAction($request, 'create_commande');
 
@@ -117,6 +127,15 @@ class CommandeController extends Controller
 
         $commande->produit->increment('quantite', $commande->quantite);
         $commande->update(['statut' => 'annulee']);
+
+        // ✅ Notifier le producteur que la commande est annulée
+        NotificationController::creer(
+            $commande->produit->producteur_id,
+            '❌ Commande annulée',
+            "La commande #{$commande->id} a été annulée par l'acheteur.",
+            'commande_annulee',
+            $commande->id
+        );
 
         $this->logAction($request, 'annuler_commande');
 
@@ -211,6 +230,15 @@ class CommandeController extends Controller
             TransactionController::creerDepuisCommande($commande->load('produit'));
         }
 
+        // ✅ Notifier l'acheteur que sa commande est validée
+        NotificationController::creer(
+            $commande->acheteur_id,
+            '✅ Commande validée',
+            "Votre commande #{$commande->id} a été validée par le producteur. Il vous contactera pour la livraison.",
+            'commande_validee',
+            $commande->id
+        );
+
         $this->logAction($request, 'valider_commande');
 
         return response()->json([
@@ -236,6 +264,15 @@ class CommandeController extends Controller
         }
 
         $commande->update(['statut' => 'livree']);
+
+        // ✅ Notifier l'acheteur que sa commande est livrée
+        NotificationController::creer(
+            $commande->acheteur_id,
+            '🚚 Commande livrée',
+            "Votre commande #{$commande->id} a été marquée comme livrée. Merci pour votre confiance !",
+            'commande_livree',
+            $commande->id
+        );
 
         $this->logAction($request, 'livrer_commande');
 

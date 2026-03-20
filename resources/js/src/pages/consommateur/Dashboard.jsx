@@ -5,6 +5,7 @@ import produitService from '../../services/produit.service';
 import commandeService from '../../services/commande.service';
 import authService from '../../services/auth.service';
 import { useAuth } from '../../hooks/useAuth';
+import NotificationBell   from '../../components/NotificationBell';
 import '../../assets/styles/pages/consommateur.css';
 
 const getImageSrc = (p) => {
@@ -136,6 +137,7 @@ export default function ConsommateurDashboard() {
 
                     <div className="conso-header-actions">
                         <span className="conso-user-name">👤 {user?.prenom} {user?.nom}</span>
+                        <NotificationBell />
                         <button onClick={handleLogout} className="conso-logout-btn">
                             <LogOut size={15} /> Déconnexion
                         </button>

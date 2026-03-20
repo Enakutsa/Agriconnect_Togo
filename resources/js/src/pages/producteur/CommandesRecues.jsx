@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import commandeService from '../../services/commande.service';
 import authService     from '../../services/auth.service';
-import { useAuth }     from '../../hooks/useAuth';
+import { useAuth }        from '../../hooks/useAuth';
+import NotificationBell   from '../../components/NotificationBell';
 import '../../assets/styles/pages/commandes-recues.css';
 
 const STATUTS = {
@@ -40,6 +41,7 @@ export default function CommandesRecues() {
     const navigate = useNavigate();
 
     const [commandes,  setCommandes]  = useState([]);
+    const [loadingId,   setLoadingId]   = useState(null);
     const [loading,    setLoading]    = useState(true);
     const [activeTab,  setActiveTab]  = useState('all');
     const [search,     setSearch]     = useState('');
@@ -142,6 +144,7 @@ export default function CommandesRecues() {
 
                     <div className="cr-header-actions">
                         <span className="cr-user-name">👨‍🌾 {user?.prenom} {user?.nom}</span>
+                        <NotificationBell />
                         <button onClick={handleLogout} className="cr-logout-btn">
                             <LogOut size={14} /> Déconnexion
                         </button>

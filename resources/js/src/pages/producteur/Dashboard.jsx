@@ -7,7 +7,8 @@ import {
 import produitService  from '../../services/produit.service';
 import commandeService from '../../services/commande.service';
 import authService     from '../../services/auth.service';
-import { useAuth }     from '../../hooks/useAuth';
+import { useAuth }        from '../../hooks/useAuth';
+import NotificationBell   from '../../components/NotificationBell';
 import '../../assets/styles/pages/producteur.css';
 
 const getImageSrc = (p) => {
@@ -219,6 +220,7 @@ export default function ProducteurDashboard() {
 
                     <div className="prod-header-actions">
                         <span className="prod-user-name">👨‍🌾 {user?.prenom} {user?.nom}</span>
+                        <NotificationBell />
                         <button onClick={handleLogout} className="prod-logout-btn">
                             <LogOut size={15}/> Déconnexion
                         </button>

@@ -12,13 +12,17 @@ class Notification extends Model
     protected $table = 'notifications';
 
     protected $fillable = [
+        'utilisateur_id',
+        'titre',
         'message',
         'type',
+        'reference_id',
+        'lu',
         'date',
-        'utilisateur_id',
     ];
 
-    // Relations
+    protected $casts = ['lu' => 'boolean'];
+
     public function utilisateur()
     {
         return $this->belongsTo(Utilisateur::class, 'utilisateur_id');

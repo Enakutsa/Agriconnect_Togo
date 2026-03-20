@@ -4,6 +4,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Package, LogOut, RefreshCw, Menu, 
 import produitService from '../../services/produit.service';
 import authService    from '../../services/auth.service';
 import { useAuth }    from '../../hooks/useAuth';
+import NotificationBell from '../../components/NotificationBell';
 import '../../assets/styles/pages/stock.css';
 
 const MOTIFS_ENTREE = ['Nouvelle récolte','Achat de stock','Retour de commande',"Correction d'inventaire",'Don reçu','Autre'];
@@ -159,6 +160,7 @@ export default function StockManager() {
                     </nav>
                     <div className="sk-header-actions">
                         <span className="sk-user-name">👨‍🌾 {user?.prenom} {user?.nom}</span>
+                        <NotificationBell />
                         <button onClick={handleLogout} className="sk-logout-btn">
                             <LogOut size={14} /> Déconnexion
                         </button>
