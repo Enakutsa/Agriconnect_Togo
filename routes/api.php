@@ -15,6 +15,17 @@ use App\Http\Controllers\PasswordResetController;
 // =============================================
 // ROUTES PUBLIQUES
 // =============================================
+
+// ✅ Stats publiques pour la page d'accueil
+Route::get('/stats-publiques', function () {
+    $producteurs  = \App\Models\Utilisateur::where('role', 'producteur')->where('statut', 'actif')->count();
+    $transactions = \App\Models\Transaction::where('statut', 'validee')->count();
+    return response()->json([
+        'producteurs'  => $producteurs,
+        'transactions' => $transactions,
+    ]);
+});
+
 Route::post('/register',   [AuthController::class, 'register']);
 Route::post('/login',      [AuthController::class, 'login']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);

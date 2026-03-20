@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Upload, X, FileText, Camera } from 'lucide-react';
+import { Eye, EyeOff, FileText, Camera, X } from 'lucide-react';
 import authService from '../../services/auth.service';
 import '../../assets/styles/pages/register.css';
 
@@ -19,10 +19,10 @@ const MARCHES = [
     'Marché de Mango - Savanes',
 ];
 
-const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+// ✅ Extension min 3 chars → .co refusé, .com .org .net .tg acceptés
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{3,}$/;
 const PHONE_REGEX = /^\+?[0-9]{8,12}$/;
 
-// ✅ Composant upload de fichier
 const FileUpload = ({ label, hint, accept, file, onChange, onRemove, icon: Icon, required }) => (
     <div className="form-group">
         <label>{label} {required && '*'}</label>
@@ -59,91 +59,62 @@ export default function Register() {
     const [success,      setSuccess]      = useState('');
 
     const [formData, setFormData] = useState({
-        role:                      'consommateur',
-        nom:                       '',
-        prenom:                    '',
-        email:                     '',
-        telephone:                 '',
-        mot_de_passe:              '',
-        mot_de_passe_confirmation: '',
-        localisation:              '',
-        exploitation:              '',
-        type_culture:              '',
+        role: 'consommateur', nom: '', prenom: '', email: '',
+        telephone: '', mot_de_passe: '', mot_de_passe_confirmation: '',
+        localisation: '', exploitation: '', type_culture: '',
     });
 
-    // ✅ Fichiers
     const [photoFerme,          setPhotoFerme]          = useState(null);
     const [documentAgriculteur, setDocumentAgriculteur] = useState(null);
     const [documentGrossiste,   setDocumentGrossiste]   = useState(null);
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
+    const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
-        setSuccess('');
+        setError(''); setSuccess('');
 
-        // Validations frontend
         if (!EMAIL_REGEX.test(formData.email)) {
-            setError('Veuillez saisir une adresse email valide (ex: exemple@gmail.com).');
+            setError('Email invalide. Utilisez une extension complète : exemple@gmail.com');
             return;
         }
-
-        const phoneClean = formData.telephone.replace(/\s/g, '');
-        if (!PHONE_REGEX.test(phoneClean)) {
+        if (!PHONE_REGEX.test(formData.telephone.replace(/\s/g, ''))) {
             setError('Le numéro de téléphone doit contenir entre 8 et 12 chiffres.');
             return;
         }
-
         if (formData.mot_de_passe !== formData.mot_de_passe_confirmation) {
             setError('Les mots de passe ne correspondent pas.');
             return;
         }
-
-        // ✅ Vérifier documents producteur
         if (formData.role === 'producteur') {
-            if (!photoFerme) {
-                setError('La photo de votre ferme est obligatoire.');
-                return;
-            }
-            if (!documentAgriculteur) {
-                setError('Le document prouvant votre activité agricole est obligatoire.');
-                return;
-            }
+            if (!photoFerme)          { setError('La photo de votre ferme est obligatoire.'); return; }
+            if (!documentAgriculteur) { setError('Le document agricole est obligatoire.'); return; }
         }
-
-        // ✅ Vérifier document grossiste
         if (formData.role === 'grossiste' && !documentGrossiste) {
-            setError('Le RCCM ou la carte nationale d\'identité est obligatoire.');
+            setError("Le RCCM ou la carte nationale d'identité est obligatoire.");
             return;
         }
 
         setLoading(true);
         try {
-            // ✅ Utiliser FormData pour envoyer les fichiers
             const data = new FormData();
-            Object.entries(formData).forEach(([key, val]) => {
-                if (val) data.append(key, val);
-            });
+            Object.entries(formData).forEach(([key, val]) => { if (val) data.append(key, val); });
             if (photoFerme)          data.append('photo_ferme', photoFerme);
             if (documentAgriculteur) data.append('document_agriculteur', documentAgriculteur);
             if (documentGrossiste)   data.append('document_grossiste', documentGrossiste);
 
             const res = await authService.register(data);
-            setSuccess(res.data.message);
 
-            // Rediriger après 3 secondes
+            // ✅ Message selon le rôle
+            const msg = formData.role === 'consommateur'
+                ? 'Votre compte a été créé avec succès ! Vous pouvez maintenant vous connecter.'
+                : res.data.message;
+            setSuccess(msg);
             setTimeout(() => navigate('/login'), 3000);
 
         } catch (err) {
             const errors = err.response?.data?.errors;
-            if (errors) {
-                setError(Object.values(errors)[0][0]);
-            } else {
-                setError(err.response?.data?.message || "Erreur lors de l'inscription.");
-            }
+            setError(errors ? Object.values(errors)[0][0] : err.response?.data?.message || "Erreur lors de l'inscription.");
         } finally {
             setLoading(false);
         }
@@ -168,7 +139,6 @@ export default function Register() {
 
                 <form onSubmit={handleSubmit} className="register-form">
 
-                    {/* Type de compte */}
                     <div className="form-group">
                         <label htmlFor="role">Type de compte *</label>
                         <select id="role" name="role" value={formData.role} onChange={handleChange}>
@@ -178,7 +148,6 @@ export default function Register() {
                         </select>
                     </div>
 
-                    {/* Nom & Prénom */}
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="nom">Nom *</label>
@@ -190,14 +159,13 @@ export default function Register() {
                         </div>
                     </div>
 
-                    {/* Email & Téléphone */}
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="email">Email *</label>
                             <input id="email" name="email" type="text" placeholder="exemple@gmail.com"
                                 value={formData.email} onChange={handleChange} required />
                             {formData.email && !EMAIL_REGEX.test(formData.email) && (
-                                <small style={{color:'#dc2626'}}>Email invalide. Ex: exemple@gmail.com</small>
+                                <small style={{color:'#dc2626'}}>Extension invalide. Ex: .com .net .org .tg</small>
                             )}
                         </div>
                         <div className="form-group">
@@ -210,7 +178,6 @@ export default function Register() {
                         </div>
                     </div>
 
-                    {/* Localisation */}
                     <div className="form-group">
                         <label htmlFor="localisation">Marché / Localisation *</label>
                         <select id="localisation" name="localisation" value={formData.localisation} onChange={handleChange} required>
@@ -219,7 +186,6 @@ export default function Register() {
                         </select>
                     </div>
 
-                    {/* ✅ Champs spécifiques PRODUCTEUR */}
                     {formData.role === 'producteur' && (
                         <>
                             <div className="register-producteur-notice">
@@ -235,55 +201,31 @@ export default function Register() {
                                 <textarea id="type_culture" name="type_culture" placeholder="Ex: Maïs, tomates, igname..."
                                     value={formData.type_culture} onChange={handleChange} rows={2} required />
                             </div>
-
-                            {/* Photo ferme */}
-                            <FileUpload
-                                label="Photo de votre ferme / champ"
-                                hint="JPG, PNG — max 5 MB"
-                                accept="image/jpeg,image/png,image/jpg"
-                                file={photoFerme}
+                            <FileUpload label="Photo de votre ferme / champ" hint="JPG, PNG — max 5 MB"
+                                accept="image/jpeg,image/png,image/jpg" file={photoFerme}
                                 onChange={e => setPhotoFerme(e.target.files[0] || null)}
-                                onRemove={() => setPhotoFerme(null)}
-                                icon={Camera}
-                                required
-                            />
-
-                            {/* Document agriculteur */}
-                            <FileUpload
-                                label="Document prouvant votre activité agricole"
-                                hint="Carte agriculteur, attestation groupement... (JPG, PNG, PDF — max 5 MB)"
-                                accept="image/jpeg,image/png,image/jpg,application/pdf"
-                                file={documentAgriculteur}
+                                onRemove={() => setPhotoFerme(null)} icon={Camera} required />
+                            <FileUpload label="Document prouvant votre activité agricole"
+                                hint="Carte agriculteur, attestation... (JPG, PNG, PDF — max 5 MB)"
+                                accept="image/jpeg,image/png,image/jpg,application/pdf" file={documentAgriculteur}
                                 onChange={e => setDocumentAgriculteur(e.target.files[0] || null)}
-                                onRemove={() => setDocumentAgriculteur(null)}
-                                icon={FileText}
-                                required
-                            />
+                                onRemove={() => setDocumentAgriculteur(null)} icon={FileText} required />
                         </>
                     )}
 
-                    {/* ✅ Champs spécifiques GROSSISTE */}
                     {formData.role === 'grossiste' && (
                         <>
                             <div className="register-producteur-notice" style={{borderColor:'#2563eb', background:'#eff6ff', color:'#1d4ed8'}}>
                                 ⏳ Votre compte sera activé dans les <strong>24 heures</strong> après vérification de votre document.
                             </div>
-
-                            {/* Document grossiste */}
-                            <FileUpload
-                                label="RCCM ou Carte nationale d'identité"
+                            <FileUpload label="RCCM ou Carte nationale d'identité"
                                 hint="Registre de commerce (RCCM) ou CNI (JPG, PNG, PDF — max 5 MB)"
-                                accept="image/jpeg,image/png,image/jpg,application/pdf"
-                                file={documentGrossiste}
+                                accept="image/jpeg,image/png,image/jpg,application/pdf" file={documentGrossiste}
                                 onChange={e => setDocumentGrossiste(e.target.files[0] || null)}
-                                onRemove={() => setDocumentGrossiste(null)}
-                                icon={FileText}
-                                required
-                            />
+                                onRemove={() => setDocumentGrossiste(null)} icon={FileText} required />
                         </>
                     )}
 
-                    {/* Mot de passe */}
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="mot_de_passe">Mot de passe *</label>
@@ -311,11 +253,10 @@ export default function Register() {
                         </div>
                     </div>
 
-                    {/* CGU */}
                     <div className="form-check">
                         <input type="checkbox" id="terms" required />
                         <label htmlFor="terms">
-                            J'accepte les conditions générales d'utilisation et la politique de confidentialité d'AgriConnect Togo
+                            J'accepte les <Link to="/conditions-utilisation" className="link" target="_blank">conditions générales</Link> et la <Link to="/politique-confidentialite" className="link" target="_blank">politique de confidentialité</Link> d'AgriConnect Togo
                         </label>
                     </div>
 
@@ -327,7 +268,6 @@ export default function Register() {
                         Vous avez déjà un compte ?{' '}
                         <Link to="/login" className="link">Se connecter</Link>
                     </p>
-
                     <div className="text-center">
                         <Link to="/" className="link">← Retour à l'accueil</Link>
                     </div>

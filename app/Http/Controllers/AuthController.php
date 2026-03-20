@@ -20,7 +20,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'nom'                  => 'required|string|max:255',
             'prenom'               => 'required|string|max:255',
-            'email'                => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/', 'unique:utilisateurs,email'],
+            'email'                => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{3,}$/', 'unique:utilisateurs,email'],
             'telephone'            => ['nullable', 'string', 'regex:/^\+?[0-9]{8,12}$/'],
             'mot_de_passe'         => 'required|string|min:6',
             'role'                 => 'required|in:consommateur,grossiste,producteur',
@@ -115,7 +115,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validated = $request->validate([
-            'email' => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
+            'email' => ['required', 'string', 'regex:/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{3,}$/'],
         ]);
 
         $user = Utilisateur::where('email', $validated['email'])->first();

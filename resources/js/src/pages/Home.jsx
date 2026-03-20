@@ -58,23 +58,39 @@ export default function Home() {
     const [searchQuery,     setSearchQuery]     = useState('');
     const [searching,       setSearching]       = useState(false);
     const [searchDone,      setSearchDone]      = useState(false);
-    const [searchLabel,     setSearchLabel]     = useState(''); // ✅ garde le terme affiché après Enter
+    const [searchLabel,     setSearchLabel]     = useState('');
     const [menuOpen,        setMenuOpen]        = useState(false);
     const [loadingProduits, setLoadingProduits] = useState(true);
+    // ✅ Stats temps réel
+    const [nbProducteurs,   setNbProducteurs]   = useState(0);
+    const [nbTransactions,  setNbTransactions]  = useState(0);
+    const [nbMarches,       setNbMarches]       = useState(0);
 
-    // ✅ 3 produits par défaut au démarrage
+    // ✅ Charger produits + stats en temps réel
     useEffect(() => {
         produitService.index()
             .then(res => {
                 const data = Array.isArray(res.data) ? res.data : [];
                 setTousLesProduits(data);
                 setProduitAffiches(data.slice(0, 3));
+                // ✅ Calculer marchés uniques depuis les produits
+                const marches = new Set(data.map(p => p.marche).filter(Boolean));
+                setNbMarches(marches.size);
             })
             .catch(() => {
                 setTousLesProduits([]);
                 setProduitAffiches([]);
             })
             .finally(() => setLoadingProduits(false));
+
+        // ✅ Charger les stats publiques
+        fetch('http://localhost:8000/api/stats-publiques')
+            .then(r => r.json())
+            .then(data => {
+                setNbProducteurs(data.producteurs   || 0);
+                setNbTransactions(data.transactions || 0);
+            })
+            .catch(() => {});
     }, []);
 
     // ✅ Live search : résultats instantanés à chaque frappe
@@ -225,10 +241,10 @@ export default function Home() {
                 <div className="container">
                     <div className="stats-grid">
                         {[
-                            { label: 'Producteurs inscrits',  value: '0+', emoji: '👨‍🌾' },
+                            { label: 'Producteurs inscrits',  value: `${nbProducteurs}+`,          emoji: '👨‍🌾' },
                             { label: 'Produits disponibles',  value: `${tousLesProduits.length}+`, emoji: '🌽' },
-                            { label: 'Marchés couverts',      value: '8+', emoji: '🏪' },
-                            { label: 'Transactions réussies', value: '0+', emoji: '✅' },
+                            { label: 'Marchés couverts',      value: `${nbMarches || 8}+`,         emoji: '🏪' },
+                            { label: 'Transactions réussies', value: `${nbTransactions}+`,          emoji: '✅' },
                         ].map((s, i) => (
                             <div key={i} className="stat-item">
                                 <span className="stat-emoji">{s.emoji}</span>
@@ -452,38 +468,56 @@ export default function Home() {
                                 <span className="footer-logo-name">AgriConnect Togo</span>
                             </div>
                             <p className="footer-desc">
-                                Plateforme numérique pour le secteur agricole togolais — ESGIS Groupe 3
+                                Plateforme numérique pour le secteur agricole togolais.<br/>
+                                Connectons les producteurs aux acheteurs pour une agriculture moderne et prospère.
                             </p>
+                            <div className="footer-social">
+                                <span>📧 contact@agriconnect.tg</span>
+                                <span>📞 +228 90 00 00 00</span>
+                                <span>📍 Lomé, Togo</span>
+                            </div>
                         </div>
                         <div>
-                            <p className="footer-col-title">Liens rapides</p>
+                            <p className="footer-col-title">Navigation</p>
                             <ul className="footer-links">
                                 <li><Link to="/login">Connexion</Link></li>
                                 <li><Link to="/register">S'inscrire</Link></li>
                                 <li><a href="#avantages">Avantages</a></li>
                                 <li><a href="#roles">Pour qui ?</a></li>
+                                <li><a href="#produits">Produits</a></li>
                             </ul>
                         </div>
                         <div>
                             <p className="footer-col-title">Marchés couverts</p>
                             <ul className="footer-links">
-                                <li>Lomé</li>
-                                <li>Kpalimé</li>
-                                <li>Atakpamé</li>
-                                <li>Sokodé</li>
+                                <li>📍 Lomé - Maritime</li>
+                                <li>📍 Kpalimé - Plateaux</li>
+                                <li>📍 Atakpamé - Plateaux</li>
+                                <li>📍 Sokodé - Centrale</li>
+                                <li>📍 Kara - Kara</li>
+                                <li>📍 Dapaong - Savanes</li>
                             </ul>
                         </div>
                         <div>
-                            <p className="footer-col-title">Contact</p>
+                            <p className="footer-col-title">Légal</p>
                             <ul className="footer-links">
-                                <li>📧 contact@agriconnect.tg</li>
-                                <li>📞 +228 90 00 00 00</li>
-                                <li>📍 Lomé, Togo</li>
+                                <li><Link to="/politique-confidentialite">🔒 Politique de confidentialité</Link></li>
+                                <li><Link to="/conditions-utilisation">📋 Conditions générales</Link></li>
+                                <li><a href="#contact">📞 Nous contacter</a></li>
                             </ul>
+                            <div className="footer-badge">
+                                <span>🎓 ESGIS Groupe 3</span>
+                                <span>Licence 3 IRT</span>
+                            </div>
                         </div>
                     </div>
                     <div className="footer-bottom">
-                        <p>© 2026 AgriConnect Togo - ESGIS Groupe 3. Tous droits réservés.</p>
+                        <p>© 2026 AgriConnect Togo — ESGIS Groupe 3. Tous droits réservés.</p>
+                        <div className="footer-bottom-links">
+                            <Link to="/politique-confidentialite">Confidentialité</Link>
+                            <span>•</span>
+                            <Link to="/conditions-utilisation">CGU</Link>
+                        </div>
                     </div>
                 </div>
             </footer>

@@ -5,14 +5,14 @@ namespace App\Models;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
-use Illuminate\Database\Eloquent\SoftDeletes; // ✅ Ajouter
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class Utilisateur extends Authenticatable implements FilamentUser, HasName
 {
-    use HasApiTokens, Notifiable, SoftDeletes; // ✅ Ajouter SoftDeletes
+    use HasApiTokens, Notifiable, SoftDeletes;
 
     protected $table = 'utilisateurs';
 
@@ -27,6 +27,10 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
         'localisation',
         'exploitation',
         'type_culture',
+        // ✅ Documents justificatifs
+        'photo_ferme',
+        'document_agriculteur',
+        'document_grossiste',
     ];
 
     protected $hidden = [
@@ -48,7 +52,6 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
         if (!empty($this->prenom) && !empty($this->nom)) {
             return $this->prenom . ' ' . $this->nom;
         }
-
         return $this->nom ?? $this->email ?? 'Utilisateur';
     }
 
@@ -85,12 +88,10 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
     public function messagesRecus()
     {
         return $this->hasMany(Message::class, 'destinataire_id');
-
     }
 
     public function otps()
-{
-    return $this->hasMany(Otp::class, 'utilisateur_id');
-}
-
+    {
+        return $this->hasMany(Otp::class, 'utilisateur_id');
+    }
 }

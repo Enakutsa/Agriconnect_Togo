@@ -2,9 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pages\AdminLogin;
-use App\Filament\Pages\AdminOtpPage;
-use App\Http\Middleware\CheckOtp; // ✅ Ajouté
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -30,20 +27,17 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login(AdminLogin::class)
+            ->login() // ✅ Page login Filament par défaut — email + mot de passe
             ->authGuard('web')
             ->brandName('AgriConnect Togo')
-            ->brandLogo(asset('images/logo.png'))
-            ->favicon(asset('images/favicon.ico'))
             ->colors([
-                'primary' => Color::Orange,
+                'primary'   => Color::Orange,
                 'secondary' => Color::Green,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
-                AdminOtpPage::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
@@ -60,7 +54,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                CheckOtp::class, // ✅ Ajouté
+                // ✅ CheckOtp supprimé
             ])
             ->authMiddleware([
                 Authenticate::class,
