@@ -9,6 +9,7 @@ use App\Models\AuthLog;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use App\Notifications\OtpNotification;
+use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
@@ -72,6 +73,53 @@ class AuthController extends Controller
             default      => 'Compte créé avec succès. Vous pouvez maintenant vous connecter.',
         };
 
+        // Alerter l'admin si producteur ou grossiste s'inscrit
+        if (in_array($validated['role'], ['producteur', 'grossiste'])) {
+            try {
+                $adminEmail = config('mail.from.address');
+                $nom        = $utilisateur->prenom . ' ' . $utilisateur->nom;
+                $role       = $utilisateur->role;
+                $emailUser  = $utilisateur->email;
+                $telephone  = $utilisateur->telephone ?? 'Non renseigné';
+                $adminUrl   = url('/admin');
+
+                Mail::send([], [], function ($m) use ($adminEmail, $nom, $role, $emailUser, $telephone, $adminUrl) {
+                    $m->to($adminEmail, 'Administrateur AgriConnect')
+                      ->subject('Nouvelle inscription ' . $role . ' — Validation requise')
+                      ->html('
+                        <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px">
+                            <h2 style="color:#16a34a">Nouvelle inscription a valider</h2>
+                            <p>Un nouveau <strong>' . $role . '</strong> vient de s inscrire sur AgriConnect Togo.</p>
+                            <table style="width:100%;border-collapse:collapse;margin:16px 0">
+                                <tr style="background:#f9fafb">
+                                    <td style="padding:10px;border:1px solid #e5e7eb;font-weight:bold">Nom complet</td>
+                                    <td style="padding:10px;border:1px solid #e5e7eb">' . $nom . '</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:10px;border:1px solid #e5e7eb;font-weight:bold">Email</td>
+                                    <td style="padding:10px;border:1px solid #e5e7eb">' . $emailUser . '</td>
+                                </tr>
+                                <tr style="background:#f9fafb">
+                                    <td style="padding:10px;border:1px solid #e5e7eb;font-weight:bold">Telephone</td>
+                                    <td style="padding:10px;border:1px solid #e5e7eb">' . $telephone . '</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:10px;border:1px solid #e5e7eb;font-weight:bold">Role</td>
+                                    <td style="padding:10px;border:1px solid #e5e7eb">' . strtoupper($role) . '</td>
+                                </tr>
+                            </table>
+                            <p>Veuillez verifier les documents soumis et valider ou rejeter ce compte.</p>
+                            <a href="' . $adminUrl . '"
+                               style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:white;border-radius:8px;text-decoration:none;font-weight:bold">
+                               Voir dans le panel admin
+                            </a>
+                            <p style="margin-top:24px;color:#6b7280;font-size:12px">AgriConnect Togo</p>
+                        </div>
+                      ');
+                });
+            } catch (\Exception $e) {}
+        }
+
         return response()->json(['message' => $message, 'utilisateur' => $utilisateur], 201);
     }
 
@@ -91,7 +139,7 @@ class AuthController extends Controller
         // ✅ Bloquer les admins — ils utilisent /admin
         if ($user->role === 'administrateur') {
             return response()->json([
-                'message' => 'verifier votre email'
+                'message' => 'Les administrateurs se connectent via le panel d\'administration (/admin).'
             ], 403);
         }
 
