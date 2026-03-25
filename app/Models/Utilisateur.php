@@ -62,7 +62,13 @@ class Utilisateur extends Authenticatable implements FilamentUser, HasName
 
     public function commandes()
     {
-        return $this->hasMany(Commande::class, 'consommateur_id');
+        return $this->hasMany(Commande::class, 'acheteur_id');
+    }
+
+    public function commandesRecues()
+    {
+        return $this->hasManyThrough(Commande::class, Produit::class, 'producteur_id', 'produit_id')
+            ->select('commandes.*');
     }
 
     public function transactionsAcheteur()
