@@ -215,6 +215,7 @@ export default function ProducteurDashboard() {
                         <Link to="/producteur/publier" className="prod-nav-link">Publier un produit</Link>
                         <Link to="/producteur/commandes" className="prod-nav-link">Commandes</Link>
                         <Link to="/producteur/ventes"  className="prod-nav-link">Historique ventes</Link>
+                        <Link to="/messages"           className="prod-nav-link">💬 Messages</Link>
                         <Link to="/profil"             className="prod-nav-link">Profil</Link>
                     </nav>
 

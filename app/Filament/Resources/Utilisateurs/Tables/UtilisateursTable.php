@@ -16,6 +16,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\NotificationController;
+use App\Jobs\SendMailJob;
 
 class UtilisateursTable
 {
@@ -94,29 +95,19 @@ class UtilisateursTable
                             );
                         } catch (\Exception $e) {}
 
-                        // Email HTML
+                        // ✅ Email async via Job
                         try {
-                            $nom   = $record->prenom . ' ' . $record->nom;
-                            $email = $record->email;
-                            $role  = $record->role;
-                            Mail::send([], [], function ($m) use ($nom, $email, $role) {
-                                $m->to($email, $nom)
-                                  ->subject('✅ Votre compte AgriConnect a été validé')
-                                  ->html('
-                                    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px">
-                                        <h2 style="color:#16a34a">Bienvenue sur AgriConnect Togo !</h2>
-                                        <p>Bonjour <strong>' . $nom . '</strong>,</p>
-                                        <p>Votre compte <strong>' . $role . '</strong> a été validé par notre administrateur.</p>
-                                        <p>Vous pouvez maintenant vous connecter et utiliser toutes les fonctionnalités.</p>
-                                        <a href="http://localhost:8000/login"
-                                           style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:white;border-radius:8px;text-decoration:none">
-                                           Se connecter
-                                        </a>
-                                        <p style="margin-top:24px;color:#6b7280;font-size:12px">AgriConnect Togo</p>
-                                    </div>
-                                  ');
-                            });
-                            Log::info('Mail validation envoyé à : ' . $email);
+                            $nom  = $record->prenom . ' ' . $record->nom;
+                            $html = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px">
+                                <h2 style="color:#16a34a">Bienvenue sur AgriConnect Togo !</h2>
+                                <p>Bonjour <strong>' . $nom . '</strong>,</p>
+                                <p>Votre compte <strong>' . $record->role . '</strong> a été validé par notre administrateur.</p>
+                                <p>Vous pouvez maintenant vous connecter et utiliser toutes les fonctionnalités.</p>
+                                <a href="http://localhost:8000/login" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:white;border-radius:8px;text-decoration:none">Se connecter</a>
+                                <p style="margin-top:24px;color:#6b7280;font-size:12px">AgriConnect Togo</p>
+                            </div>';
+                            SendMailJob::dispatch($record->email, $nom, '✅ Votre compte AgriConnect a été validé', $html);
+                            Log::info('Mail validation mis en queue pour : ' . $record->email);
                         } catch (\Exception $e) {
                             Log::error('Erreur mail validation : ' . $e->getMessage());
                         }
@@ -135,14 +126,13 @@ class UtilisateursTable
                     ->action(function ($record) {
                         $record->update(['statut' => 'inactif']);
                         try {
-                            Mail::raw(
-                                "Bonjour {$record->prenom} {$record->nom}, votre demande d'inscription a été rejetée. Veuillez vérifier vos informations ou contacter le support.",
-                                fn ($m) => $m->to($record->email)->subject('Demande rejetée — AgriConnect')
+                            SendMailJob::dispatch(
+                                $record->email,
+                                $record->prenom . ' ' . $record->nom,
+                                'Demande rejetée — AgriConnect',
+                                '<p>Bonjour <strong>' . $record->prenom . ' ' . $record->nom . '</strong>, votre demande d inscription a été rejetée. Veuillez contacter le support.</p>'
                             );
-                            Log::info('Mail rejet envoyé à : ' . $record->email);
-                        } catch (\Exception $e) {
-                            Log::error('Erreur mail rejet : ' . $e->getMessage());
-                        }
+                        } catch (\Exception $e) {}
                     })
                     ->requiresConfirmation()
                     ->modalHeading('Rejeter ce compte ?')
@@ -158,14 +148,13 @@ class UtilisateursTable
                     ->action(function ($record) {
                         $record->update(['statut' => 'inactif']);
                         try {
-                            Mail::raw(
-                                "Bonjour {$record->prenom} {$record->nom}, votre compte a été désactivé. Contactez le support pour le réactiver.",
-                                fn ($m) => $m->to($record->email)->subject('Compte désactivé — AgriConnect')
+                            SendMailJob::dispatch(
+                                $record->email,
+                                $record->prenom . ' ' . $record->nom,
+                                'Compte désactivé — AgriConnect',
+                                '<p>Bonjour <strong>' . $record->prenom . ' ' . $record->nom . '</strong>, votre compte a été désactivé. Contactez le support pour le réactiver.</p>'
                             );
-                            Log::info('Mail désactivation envoyé à : ' . $record->email);
-                        } catch (\Exception $e) {
-                            Log::error('Erreur mail désactivation : ' . $e->getMessage());
-                        }
+                        } catch (\Exception $e) {}
                     })
                     ->requiresConfirmation()
                     ->modalHeading('Désactiver ce compte ?')
@@ -181,14 +170,13 @@ class UtilisateursTable
                     ->action(function ($record) {
                         $record->update(['statut' => 'actif']);
                         try {
-                            Mail::raw(
-                                "Bonjour {$record->prenom} {$record->nom}, votre compte a été réactivé. Vous pouvez maintenant vous connecter.",
-                                fn ($m) => $m->to($record->email)->subject('Compte réactivé — AgriConnect')
+                            SendMailJob::dispatch(
+                                $record->email,
+                                $record->prenom . ' ' . $record->nom,
+                                'Compte réactivé — AgriConnect',
+                                '<p>Bonjour <strong>' . $record->prenom . ' ' . $record->nom . '</strong>, votre compte a été réactivé. Vous pouvez maintenant vous connecter.</p>'
                             );
-                            Log::info('Mail réactivation envoyé à : ' . $record->email);
-                        } catch (\Exception $e) {
-                            Log::error('Erreur mail réactivation : ' . $e->getMessage());
-                        }
+                        } catch (\Exception $e) {}
                     })
                     ->requiresConfirmation()
                     ->modalHeading('Réactiver ce compte ?')

@@ -98,6 +98,7 @@ export default function GrossisteDashboard() {
                         <Link to="/produits"            className="gros-nav-link">Catalogue</Link>
                         <Link to="/grossiste/commandes" className="gros-nav-link">Mes commandes</Link>
                         <Link to="/grossiste/stats"     className="gros-nav-link">Stats & Planifier</Link>
+                        <Link to="/messages"            className="gros-nav-link">💬 Messages</Link>
                         <Link to="/profil"              className="gros-nav-link">Profil</Link>
                     </nav>
 

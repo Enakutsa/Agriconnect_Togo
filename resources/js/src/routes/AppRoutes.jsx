@@ -16,6 +16,7 @@ import PublishProduct        from '../pages/producteur/PublishProduct';
 import EditProduct           from '../pages/producteur/EditProduct';
 import SalesHistory          from '../pages/producteur/SalesHistory';
 import StockManager          from '../pages/producteur/StockManager';
+import Messagerie            from '../pages/commun/Messagerie';
 import CommandesRecues       from '../pages/producteur/CommandesRecues';
 
 import ConsommateurDashboard from '../pages/consommateur/Dashboard';
@@ -78,7 +79,10 @@ export default function AppRoutes() {
                 <PrivateRoute roles={['producteur']}><SalesHistory /></PrivateRoute>
             } />
             <Route path="/producteur/stock" element={
-                <PrivateRoute roles={['producteur']}><StockManager /></PrivateRoute>
+                <>
+                    <PrivateRoute roles={['producteur']}><StockManager /></PrivateRoute>
+                    <PrivateRoute roles={['producteur','consommateur','grossiste']}><Messagerie /></PrivateRoute>
+                </>
             } />
             <Route path="/producteur/commandes" element={
                 <PrivateRoute roles={['producteur']}><CommandesRecues /></PrivateRoute>
@@ -102,6 +106,13 @@ export default function AppRoutes() {
             <Route path="/grossiste/stats" element={
                 <PrivateRoute roles={['grossiste']}><GrossisteStats /></PrivateRoute>
             } />
+
+         <Route path="/messages" element={
+         <PrivateRoute roles={['producteur','consommateur','grossiste']}>
+        <Messagerie />
+        </PrivateRoute>
+          } />
+
 
             {/* ── Paiement ── */}
             <Route path="/paiement/:commandeId" element={

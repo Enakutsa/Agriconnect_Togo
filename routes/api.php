@@ -52,10 +52,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout',             [UtilisateurController::class, 'logout']);
 
     // MESSAGERIE
-    Route::get('/messages',          [MessageController::class, 'index']);
-    Route::post('/messages',         [MessageController::class, 'store']);
-    Route::get('/messages/{userId}', [MessageController::class, 'conversation']);
-    Route::delete('/messages/{id}',  [MessageController::class, 'destroy']);
+    Route::get('/messages',             [MessageController::class, 'index']);
+    Route::post('/messages',            [MessageController::class, 'store']);
+    Route::get('/messages/non-lus',     [MessageController::class, 'nonLus']);
+    Route::get('/messages/{userId}',    [MessageController::class, 'conversation']);
+    Route::delete('/messages/{id}',     [MessageController::class, 'destroy']);
 
     // NOTIFICATIONS
     Route::get('/notifications',           [NotificationController::class, 'index']);

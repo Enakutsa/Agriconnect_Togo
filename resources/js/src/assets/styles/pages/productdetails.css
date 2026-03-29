@@ -475,3 +475,29 @@
     .pd-related-grid { grid-template-columns: repeat(2, 1fr); }
     .pd-img-wrap img { height: 250px; }
 }
+
+/* ✅ Bouton contacter le producteur — à ajouter dans productdetails.css */
+.pd-btn-contacter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    margin-top: 10px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pd-btn-contacter:hover {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}

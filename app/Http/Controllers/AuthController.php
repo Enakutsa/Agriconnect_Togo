@@ -9,6 +9,7 @@ use App\Models\AuthLog;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use App\Notifications\OtpNotification;
+use App\Jobs\SendMailJob;
 use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
@@ -83,7 +84,7 @@ class AuthController extends Controller
                 $telephone  = $utilisateur->telephone ?? 'Non renseigné';
                 $adminUrl   = url('/admin');
 
-                Mail::send([], [], function ($m) use ($adminEmail, $nom, $role, $emailUser, $telephone, $adminUrl) {
+                Mail::queue([], [], function ($m) use ($adminEmail, $nom, $role, $emailUser, $telephone, $adminUrl) {
                     $m->to($adminEmail, 'Administrateur AgriConnect')
                       ->subject('Nouvelle inscription ' . $role . ' — Validation requise')
                       ->html('

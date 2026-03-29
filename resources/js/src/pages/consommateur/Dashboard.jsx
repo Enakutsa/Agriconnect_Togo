@@ -132,6 +132,7 @@ export default function ConsommateurDashboard() {
                         <Link to="/consommateur"  className="conso-nav-link active">Accueil</Link>
                         <Link to="/produits"      className="conso-nav-link">Produits</Link>
                         <Link to="/mes-commandes" className="conso-nav-link">Mes commandes</Link>
+                        <Link to="/messages"      className="conso-nav-link">💬 Messages</Link>
                         <Link to="/profil"        className="conso-nav-link">Profil</Link>
                     </nav>
 

@@ -395,6 +395,16 @@ export default function ProductDetails() {
                                 <Link to="/mes-commandes" className="pd-btn-commandes">
                                     Voir mes commandes
                                 </Link>
+
+                                {/* ✅ Contacter le producteur */}
+                                {produit?.producteur?.id && (
+                                    <Link
+                                        to={`/messages?userId=${produit.producteur.id}`}
+                                        className="pd-btn-contacter"
+                                    >
+                                        💬 Contacter le producteur
+                                    </Link>
+                                )}
                             </div>
                         </div>
 

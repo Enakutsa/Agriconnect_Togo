@@ -3,10 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class OtpNotification extends Notification
+class OtpNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -25,11 +26,11 @@ class OtpNotification extends Notification
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('Votre code OTP')
+            ->subject('Votre code OTP — AgriConnect')
             ->line('Bonjour ' . $notifiable->prenom . ',')
             ->line('Voici votre code de vérification : **' . $this->otp . '**')
             ->line('Ce code est valable pour une seule connexion.')
-            ->line('Ce code est expirer dans 2 minute.')
-            ->salutation('AgriConnect');
+            ->line('Ce code expire dans 2 minutes.')
+            ->salutation('AgriConnect Togo');
     }
 }
