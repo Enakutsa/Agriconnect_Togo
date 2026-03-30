@@ -20,7 +20,7 @@ const MARCHES = [
 ];
 
 // ✅ Extension min 3 chars → .co refusé, .com .org .net .tg acceptés
-const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{3,}$/;
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.com$/;
 const PHONE_REGEX = /^\+?[0-9]{8,12}$/;
 
 const FileUpload = ({ label, hint, accept, file, onChange, onRemove, icon: Icon, required }) => (
@@ -165,7 +165,7 @@ export default function Register() {
                             <input id="email" name="email" type="text" placeholder="exemple@gmail.com"
                                 value={formData.email} onChange={handleChange} required />
                             {formData.email && !EMAIL_REGEX.test(formData.email) && (
-                                <small style={{color:'#dc2626'}}>Extension invalide. Ex: .com .net .org .tg</small>
+                                <small style={{color:'#dc2626'}}>Extension invalide. Ex: .com </small>
                             )}
                         </div>
                         <div className="form-group">
