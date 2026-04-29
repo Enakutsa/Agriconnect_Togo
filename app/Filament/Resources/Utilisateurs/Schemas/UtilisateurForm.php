@@ -43,7 +43,12 @@ class UtilisateurForm
                         if (!$record || !$record->photo_ferme)
                             return new HtmlString('<span style="color:#9ca3af">Aucune photo fournie</span>');
                         $url = asset('storage/' . $record->photo_ferme);
-                        return new HtmlString("<div style='margin-top:8px'><img src='{$url}' style='max-width:300px;max-height:200px;border-radius:8px;border:1px solid #e5e7eb;'/><br/><a href='{$url}' target='_blank' style='display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;background:#16a34a;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;'>🔍 Voir en grand</a></div>");
+                        return new HtmlString(
+                            '<div style="margin-top:8px">'
+                            . '<img src="' . $url . '" style="width:100%;max-height:450px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;display:block;" />'
+                            . '<a href="' . $url . '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;background:#16a34a;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">🔍 Voir en grand</a>'
+                            . '</div>'
+                        );
                     })
                     ->visible(fn ($record) => $record && $record->role === 'producteur'),
 
@@ -55,9 +60,27 @@ class UtilisateurForm
                             return new HtmlString('<span style="color:#9ca3af">Aucun document fourni</span>');
                         $url = asset('storage/' . $record->document_agriculteur);
                         $ext = strtolower(pathinfo($record->document_agriculteur, PATHINFO_EXTENSION));
-                        if (in_array($ext, ['jpg','jpeg','png']))
-                            return new HtmlString("<div style='margin-top:8px'><img src='{$url}' style='max-width:300px;max-height:200px;border-radius:8px;'/><br/><a href='{$url}' target='_blank' style='display:inline-flex;margin-top:8px;padding:6px 14px;background:#2563eb;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;'>🔍 Voir en grand</a></div>");
-                        return new HtmlString("<a href='{$url}' target='_blank' style='display:inline-flex;margin-top:8px;padding:8px 16px;background:#2563eb;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;'>📄 Télécharger le PDF</a>");
+
+                        if (in_array($ext, ['jpg', 'jpeg', 'png'])) {
+                            return new HtmlString(
+                                '<div style="margin-top:8px">'
+                                . '<img src="' . $url . '" style="width:100%;max-height:450px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;display:block;" />'
+                                . '<a href="' . $url . '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;background:#2563eb;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">🔍 Voir en grand</a>'
+                                . '</div>'
+                            );
+                        }
+
+                        // PDF via Google Docs Viewer — fonctionne même en local
+                        $googleUrl = 'https://docs.google.com/viewer?url=' . urlencode($url) . '&embedded=true';
+                        return new HtmlString(
+                            '<div style="margin-top:8px">'
+                            . '<iframe src="' . $googleUrl . '" style="width:100%;height:600px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;" frameborder="0"></iframe>'
+                            . '<div style="margin-top:8px;display:flex;gap:8px;">'
+                            . '<a href="' . $url . '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#2563eb;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">🔍 Ouvrir le PDF</a>'
+                            . '<a href="' . $url . '" download style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#6b7280;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">⬇️ Télécharger</a>'
+                            . '</div>'
+                            . '</div>'
+                        );
                     })
                     ->visible(fn ($record) => $record && $record->role === 'producteur'),
 
@@ -69,9 +92,27 @@ class UtilisateurForm
                             return new HtmlString('<span style="color:#9ca3af">Aucun document fourni</span>');
                         $url = asset('storage/' . $record->document_grossiste);
                         $ext = strtolower(pathinfo($record->document_grossiste, PATHINFO_EXTENSION));
-                        if (in_array($ext, ['jpg','jpeg','png']))
-                            return new HtmlString("<div style='margin-top:8px'><img src='{$url}' style='max-width:300px;max-height:200px;border-radius:8px;'/><br/><a href='{$url}' target='_blank' style='display:inline-flex;margin-top:8px;padding:6px 14px;background:#7c3aed;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;'>🔍 Voir en grand</a></div>");
-                        return new HtmlString("<a href='{$url}' target='_blank' style='display:inline-flex;margin-top:8px;padding:8px 16px;background:#7c3aed;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;'>📄 Télécharger le PDF</a>");
+
+                        if (in_array($ext, ['jpg', 'jpeg', 'png'])) {
+                            return new HtmlString(
+                                '<div style="margin-top:8px">'
+                                . '<img src="' . $url . '" style="width:100%;max-height:450px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;display:block;" />'
+                                . '<a href="' . $url . '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;background:#7c3aed;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">🔍 Voir en grand</a>'
+                                . '</div>'
+                            );
+                        }
+
+                        // PDF via Google Docs Viewer
+                        $googleUrl = 'https://docs.google.com/viewer?url=' . urlencode($url) . '&embedded=true';
+                        return new HtmlString(
+                            '<div style="margin-top:8px">'
+                            . '<iframe src="' . $googleUrl . '" style="width:100%;height:600px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;" frameborder="0"></iframe>'
+                            . '<div style="margin-top:8px;display:flex;gap:8px;">'
+                            . '<a href="' . $url . '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#7c3aed;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">🔍 Ouvrir le PDF</a>'
+                            . '<a href="' . $url . '" download style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#6b7280;color:white;border-radius:6px;font-size:13px;text-decoration:none;font-weight:600;">⬇️ Télécharger</a>'
+                            . '</div>'
+                            . '</div>'
+                        );
                     })
                     ->visible(fn ($record) => $record && $record->role === 'grossiste'),
             ]);
