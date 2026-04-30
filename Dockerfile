@@ -1,9 +1,9 @@
-FROM php:8.2-cli
+FROM php:8.4-cli
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     git curl libpng-dev libonig-dev libxml2-dev libzip-dev \
-    zip unzip nodejs npm libicu-dev libpq-dev \
+    zip unzip libicu-dev libpq-dev nodejs npm \
     && docker-php-ext-install pdo pdo_pgsql mbstring xml bcmath intl zip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
