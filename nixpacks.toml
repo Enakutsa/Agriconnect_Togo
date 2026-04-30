@@ -1,10 +1,14 @@
 [phases.setup]
 nixPkgs = ["php82", "php82Extensions.bcmath", "php82Extensions.intl", "php82Extensions.zip", "php82Extensions.pgsql", "php82Extensions.mbstring", "php82Extensions.xml", "php82Extensions.curl", "php82Extensions.tokenizer", "php82Extensions.dom", "nodejs_20"]
 
+[phases.install]
+cmds = [
+  "composer install --optimize-autoloader --no-scripts --no-interaction --ignore-platform-reqs",
+  "npm ci"
+]
+
 [phases.build]
 cmds = [
-  "composer install --optimize-autoloader --no-scripts --no-interaction",
-  "npm install",
   "npm run build",
   "php artisan config:cache",
   "php artisan route:cache",
