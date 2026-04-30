@@ -1,6 +1,6 @@
 FROM php:8.4-cli
 
-# Install system dependencies
+# Cache bust: 2026-04-30
 RUN apt-get update && apt-get install -y \
     git curl libpng-dev libonig-dev libxml2-dev libzip-dev \
     zip unzip libicu-dev libpq-dev \
@@ -23,7 +23,7 @@ COPY . .
 RUN composer install --optimize-autoloader --no-scripts --no-interaction
 
 # Install Node dependencies and build
-RUN npm install --legacy-peer-deps && npm run build
+RUN npm ci --legacy-peer-deps && npm run build
 
 # Set permissions
 RUN chmod -R 775 storage bootstrap/cache
